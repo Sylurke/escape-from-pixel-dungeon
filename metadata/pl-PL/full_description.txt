@@ -1,0 +1,27 @@
+Świat skończył się we wtorek, tuż przed zamknięciem sklepów. Kto zdążył zejść do metra, mieszka tam do dziś. Ty też.
+
+Escape from Pixel Dungeon to turowy roguelike o wypadach. Wybierasz miejsce, pakujesz sprzęt i schodzisz do losowego lochu. Jeśli wrócisz, łup jest Twój. Jeśli zginiesz, przepada wszystko, co masz przy sobie.
+
+WYPADY
+- Pięć miejsc: stare kanały, opuszczone więzienie, kopalnia odpadów, martwa galeria i reaktor.
+- Od 5 do 15 losowych pięter, a co 5 pięter wyjście dla rozsądnych.
+- Każdy wypad ma swoje cechy: powódź, mrok, labirynt, oblężenie i kilkanaście innych.
+- Bossowie, minibossowie, bramy piekła i spotkania, których nie da się rozsądnie wyjaśnić.
+
+OBÓZ
+- Zostaje na zawsze i widać, jak rośnie: tablica zadań, handlarz, zbrojownia, chemik i kuźnia.
+- Drzewko umiejętności, trofea i skrzynka na wszystko, co udało się wynieść.
+- Drzwi na powierzchnię z szyfrem, którego cyfry mają bossowie.
+
+BOHATEROWIE
+- Sześć klas z własnymi zasadami i 44 nowymi talentami.
+- Miecz ze znaku drogowego, defibrylator zamiast cudów i gumowa kaczka.
+
+UCZCIWIE
+- Gra jest darmowa, bez reklam i działa bez internetu.
+- Wypad można przerwać w dowolnej chwili i dokończyć później.
+- Zakupy są dobrowolnym wsparciem i dają tylko wygląd: finishery, czapki, aury i towarzyszy. Nic, co pomaga w grze.
+- Po polsku i po angielsku.
+
+O GRZE
+To nieoficjalna, zmodyfikowana wersja gry Shattered Pixel Dungeon, której autorem jest Evan Debenham, opartej na grze Pixel Dungeon, której autorem jest Watabou. Żaden z nich nie tworzy ani nie poleca tej wersji. Gra jest wolnym oprogramowaniem na licencji GNU GPL 3. Kod źródłowy: https://github.com/Sylurke/escape-from-pixel-dungeon

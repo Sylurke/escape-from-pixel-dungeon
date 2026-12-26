@@ -1,0 +1,42 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        if (System.getenv('NO_ANDROID') == null) {
+            classpath 'com.android.tools.build:gradle:9.4.1'
+        }
+    }
+}
+
+allprojects {
+
+    ext {
+        appName = 'Escape from Pixel Dungeon'
+        appPackageName = 'com.wypady.pixeldungeon'
+        appDevEmail = ''
+
+        //Full releases gets +2 on version code, needed for an F-Droid quirk
+        appVersionCode = 944
+        appVersionName = '1.0.0'
+
+        appJavaCompatibility = JavaVersion.VERSION_11
+
+        appAndroidCompileSDK = 37   //Android 16
+        appAndroidMinSDK = 23       //Android 6.0, needed for Google Play payments
+        appAndroidTargetSDK = 37    //Android 16
+
+        gdxVersion = '1.14.2'
+        gdxControllersVersion = '2.2.4'
+        robovmVersion = '2.3.26'
+    }
+    version = appVersionName
+
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://central.sonatype.com/repository/maven-snapshots/' }
+    }
+
+}

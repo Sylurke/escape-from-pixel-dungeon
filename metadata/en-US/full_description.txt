@@ -1,0 +1,27 @@
+The world ended on a Tuesday, just before closing time. Those who managed to get down to the metro live there to this day. So do you.
+
+Escape from Pixel Dungeon is a turn-based roguelike about raids. Pick a place, pack your gear and go down into a random dungeon. If you come back, the loot is yours. If you die, everything you carry is gone.
+
+RAIDS
+- Five places: old sewers, an abandoned prison, a waste mine, a dead mall and a reactor.
+- From 5 to 15 random floors, with an exit for the sensible every 5 floors.
+- Each raid has its own traits: flood, darkness, a maze, a siege and over a dozen more.
+- Bosses, minibosses, hell gates and meetings that can't be reasonably explained.
+
+THE CAMP
+- It stays for good and visibly grows: a task board, a trader, an armory, a chemist and a forge.
+- A skill tree, trophies and a stash for everything you managed to bring back.
+- A door to the surface with a code. Each boss has one of its digits.
+
+HEROES
+- Six classes with rules of their own and 44 new talents.
+- A sword made of a road sign, a defibrillator in place of miracles, and a rubber duck.
+
+FAIR
+- The game is free, has no ads and works offline.
+- A raid can be stopped at any moment and finished later.
+- Purchases are voluntary support and only change looks: finishers, hats, auras and companions. Nothing that helps you play.
+- In English and Polish.
+
+ABOUT
+This is an unofficial, modified version of Shattered Pixel Dungeon by Evan Debenham, which is based on Pixel Dungeon by Watabou. Neither of them makes or endorses this version. The game is free software under the GNU GPL 3 licence. Source code: https://github.com/Sylurke/escape-from-pixel-dungeon
