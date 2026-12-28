@@ -34,6 +34,11 @@ public class WndRaidTraits extends WndTitledMessage {
 
 	private static String text(){
 		String text = "";
+		if (Raid.contract != null){
+			text += "_" + Messages.get(WndRaidTraits.class, "contract") + "_\n" + Raid.contract.desc( Raid.biome ) + " "
+					+ Messages.get(WndRaidTraits.class, "contract_progress", Raid.contractProgress(), Raid.contract.target, Raid.contract.gold) + "\n\n";
+		}
+		if (Raid.meal != null) text += "_" + Raid.meal.title() + "_\n" + Raid.meal.desc() + "\n\n";
 		for (RaidTrait t : Raid.activeTraits()) text += "_" + t.title() + "_\n" + t.desc() + "\n\n";
 		for (RaidCurse c : Raid.curses)         text += "_" + Messages.get(WndRaidTraits.class, "curse", c.title()) + "_\n" + c.desc() + "\n\n";
 		return text + Messages.get(WndRaidTraits.class, "note", RaidTrait.FLOORS_PER_TRAIT);

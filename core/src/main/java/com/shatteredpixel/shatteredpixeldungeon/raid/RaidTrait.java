@@ -43,6 +43,8 @@ public enum RaidTrait {
 	HUNGER      ( Kind.DANGER ),    //the hero gets hungry faster
 	WOUNDS      ( Kind.DANGER ),    //health regenerates slower
 	GATES       ( Kind.DANGER ),    //a hell gate on each floor
+	HASTE       ( Kind.DANGER ),    //enemies are faster
+	LEECH       ( Kind.DANGER ),    //enemies heal when they hurt the hero
 
 	//help
 	GOLD_RUSH   ( Kind.HELP ),      //bigger piles of gold
@@ -51,6 +53,9 @@ public enum RaidTrait {
 	SCROLLS     ( Kind.HELP ),      //an extra scroll on each floor
 	ARMORY      ( Kind.HELP ),      //an extra weapon or armor on each floor
 	LESSONS     ( Kind.HELP ),      //more experience
+	CANTEEN     ( Kind.HELP ),      //food on each floor
+	MEDIC       ( Kind.HELP ),      //some health back on each new floor
+	SCRAPYARD   ( Kind.HELP ),      //more junk to sell and use
 
 	//the shape of floors. A raid can only have one of these
 	LABYRINTH   ( Kind.TERRAIN ),
@@ -72,6 +77,10 @@ public enum RaidTrait {
 	static final float GOLD         = 1.6f;
 	static final int   ITEMS        = 2;
 	static final float EXP          = 0.3f;
+	static final float ENEMY_SPEED  = 1.25f;
+	static final float LEECHED      = 0.5f;
+	static final float MEDIC_HEAL   = 0.2f;
+	static final int   SCRAP        = 2;
 
 	public final Kind kind;
 
@@ -95,9 +104,26 @@ public enum RaidTrait {
 
 	/** Traits for a whole raid. The first one is different from those that other offers already have. */
 	public static ArrayList<RaidTrait> random( int floors, ArrayList<RaidTrait> taken ){
+		return random( floors, taken, false );
+	}
+
+	//the plain ones, which are enough to think about at first
+	boolean basic(){
+		switch (this){
+			case DARKNESS: case SWARM: case BRUTES: case FURY:
+			case GOLD_RUSH: case TREASURE: case HERBS: case SCROLLS: case CANTEEN: case MEDIC:
+			case FLOODED: case OVERGROWN:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	static ArrayList<RaidTrait> random( int floors, ArrayList<RaidTrait> taken, boolean basic ){
 		ArrayList<RaidTrait> result = new ArrayList<>();
 		while (result.size() < countOn( floors )){
 			RaidTrait trait = Random.element( values() );
+			if (basic && !trait.basic()) continue;
 			if (result.contains( trait ) || (result.isEmpty() && taken.contains( trait ))) continue;
 			boolean secondTerrain = false;
 			for (RaidTrait other : result) secondTerrain |= other.kind == Kind.TERRAIN && trait.kind == Kind.TERRAIN;

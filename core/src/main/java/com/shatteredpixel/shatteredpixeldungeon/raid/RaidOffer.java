@@ -38,6 +38,12 @@ public class RaidOffer implements Bundlable {
 	//in the order they join. Only the first one is shown before leaving
 	public ArrayList<RaidTrait> traits = new ArrayList<>();
 
+	//may be null in offers from earlier versions
+	public RaidContract contract;
+
+	//the gentle first outing of a new camp: short, with nothing that can surprise
+	public boolean recon;
+
 	//needed for loading
 	public RaidOffer(){}
 
@@ -45,6 +51,35 @@ public class RaidOffer implements Bundlable {
 		this.biome = biome;
 		this.floors = floors;
 		this.traits = traits;
+	}
+
+	//returns after which everything the game has to offer is in play
+	public static final int ALL_UNLOCKED = 3;
+	private static final int CONTRACTS_AFTER = 2;
+	private static final int RECON_TRIES = 3;
+
+	/** What's on offer for a camp, which shows its systems one at a time. */
+	public static ArrayList<RaidOffer> forCamp( int unlocked, int raids, int returns ){
+		if (returns == 0 && raids < RECON_TRIES){
+			ArrayList<RaidOffer> offers = new ArrayList<>();
+			offers.add( recon() );
+			return offers;
+		}
+		ArrayList<RaidOffer> offers = random( unlocked );
+		if (returns >= ALL_UNLOCKED) return offers;
+		ArrayList<RaidTrait> taken = new ArrayList<>();
+		for (RaidOffer offer : offers){
+			offer.traits = RaidTrait.random( offer.floors, taken, true );
+			taken.add( offer.traits.get( 0 ) );
+			if (returns < CONTRACTS_AFTER) offer.contract = null;
+		}
+		return offers;
+	}
+
+	public static RaidOffer recon(){
+		RaidOffer offer = new RaidOffer( Biome.SEWERS, Biome.MIN_FLOORS, new ArrayList<>() );
+		offer.recon = true;
+		return offer;
 	}
 
 	/** One offer of each length. The furthest biome is always among them, so there's always a way forward. */
@@ -67,12 +102,15 @@ public class RaidOffer implements Bundlable {
 
 		ArrayList<RaidOffer> offers = new ArrayList<>();
 		ArrayList<RaidTrait> taken = new ArrayList<>();
+		ArrayList<RaidContract.Type> jobs = new ArrayList<>();
 		for (int i = 0; i < AMOUNT; i++){
 			int floors = lengths.get( i ).random();
 			Biome biome = Biome.values()[biomes.get( i )];
 			ArrayList<RaidTrait> traits = RaidTrait.random( floors, taken );
 			taken.add( traits.get( 0 ) );
-			offers.add( new RaidOffer( biome, floors, traits ) );
+			RaidOffer offer = new RaidOffer( biome, floors, traits );
+			offer.contract = RaidContract.random( floors, biome, jobs );
+			offers.add( offer );
 		}
 		return offers;
 	}
@@ -85,12 +123,16 @@ public class RaidOffer implements Bundlable {
 	private static final String BIOME   = "biome";
 	private static final String FLOORS  = "floors";
 	private static final String TRAITS  = "traits";
+	private static final String CONTRACT = "contract";
+	private static final String RECON    = "recon";
 
 	@Override
 	public void storeInBundle( Bundle bundle ){
 		bundle.put( BIOME, biome );
 		bundle.put( FLOORS, floors );
 		storeTraits( bundle, TRAITS, traits );
+		if (contract != null) bundle.put( CONTRACT, contract );
+		bundle.put( RECON, recon );
 	}
 
 	@Override
@@ -98,6 +140,8 @@ public class RaidOffer implements Bundlable {
 		biome = bundle.getEnum( BIOME, Biome.class );
 		floors = bundle.getInt( FLOORS );
 		traits = restoreTraits( bundle, TRAITS );
+		contract = bundle.contains( CONTRACT ) ? (RaidContract)bundle.get( CONTRACT ) : null;
+		recon = bundle.getBoolean( RECON );
 	}
 
 	static void storeTraits( Bundle bundle, String key, ArrayList<RaidTrait> traits ){

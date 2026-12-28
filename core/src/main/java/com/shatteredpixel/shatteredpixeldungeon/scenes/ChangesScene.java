@@ -45,7 +45,7 @@ import java.util.ArrayList;
 
 public class ChangesScene extends PixelScene {
 	
-	private static final String[] VERSIONS = { "1.0", "0.8", "0.7", "0.6", "0.5" };
+	private static final String[] VERSIONS = { "1.2", "1.1", "1.0.1", "1.0", "0.8", "0.7", "0.6", "0.5" };
 
 	
 	@Override

@@ -67,15 +67,23 @@ public class WndRaidSummary extends Window {
 		add( title );
 
 		text( record.title(), TITLE_COLOR );
-		if (!home) text( Messages.get(this, "cause", record.cause), BAD );
+		if (!home && !record.cause.isEmpty()) text( Messages.get(this, "cause", record.cause), BAD );
 		text( Messages.get(this, "hero", record.level, record.kills, Math.max( 1, record.minutes )), 0xFFFFFF );
+		if (!home){
+			if (!result.unused.isEmpty()){
+				String names = "";
+				for (String name : result.unused) names += (names.isEmpty() ? "" : ", ") + name;
+				text( Messages.get(this, "unused", names), TITLE_COLOR );
+			}
+			if (result.unknown > 0) text( Messages.get(this, "unknown", result.unknown), 0x999999 );
+		}
 
 		if (home){
 			text( Messages.get(this, result.loot.isEmpty() ? "no_loot" : "loot"), GOOD );
 			grid( result.loot, true );
-			int reward = result.gold - result.goldFound;
-			text( reward > 0 ? Messages.get(this, "gold_reward", result.gold, result.goldFound, reward) :
-					Messages.get(this, "gold", result.gold), 0xFFFFFF );
+			int reward = result.gold - result.goldFound - (result.contractDone ? result.contract.gold : 0);
+			text( reward > 0 ? Messages.get(this, "gold_reward", result.goldFound + reward, result.goldFound, reward) :
+					Messages.get(this, "gold", result.goldFound), 0xFFFFFF );
 		} else {
 			if (!result.lost.isEmpty()){
 				text( Messages.get(this, "lost"), BAD );
@@ -87,6 +95,10 @@ public class WndRaidSummary extends Window {
 				grid( result.recovered, true );
 			}
 			text( Messages.get(this, "stash_safe"), 0x999999 );
+		}
+		if (result.contract != null){
+			if (result.contractDone)    text( Messages.get(this, "contract_done", result.contract.gold), GOOD );
+			else                        text( Messages.get(this, "contract_failed"), 0x999999 );
 		}
 		text( Messages.get(this, "xp", result.xp), 0xFFFFFF );
 		if (!news.isEmpty()) text( news, 0xFFFFFF );

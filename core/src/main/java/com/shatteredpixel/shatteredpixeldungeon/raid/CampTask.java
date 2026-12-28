@@ -71,7 +71,8 @@ public class CampTask implements Bundlable {
 		MINIBOSS( 1, 2,    60, 250 ),
 		SECRETS ( 3, 6,    40, 150 ),
 		MEETINGS( 2, 4,    40, 150 ),
-		ITEMS   ( 15, 30,  40, 150 );
+		ITEMS   ( 15, 30,  40, 150 ),
+		CONTRACTS( 2, 3,   60, 250 );
 
 		final int min, max, xp, gold;
 
@@ -153,6 +154,7 @@ public class CampTask implements Bundlable {
 			case MINIBOSS:  progress += result.feats[Raid.Feat.MINIBOSS.ordinal()]; break;
 			case SECRETS:   progress += result.feats[Raid.Feat.SECRET.ordinal()]; break;
 			case MEETINGS:  progress += result.feats[Raid.Feat.MEETING.ordinal()]; break;
+			case CONTRACTS: if (result.contractDone) progress++; break;
 			case ITEMS:     if (result.extracted || result.evacuated) progress += result.items; break;
 		}
 		return Math.min( progress, target );

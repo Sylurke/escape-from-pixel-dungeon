@@ -17,6 +17,8 @@ G={
 'D':"XXXXXX..|XXXXXXX.|XX...XXX|XX....XX|XX....XX|XX....XX|XX....XX|XX....XX|XX...XXX|XXXXXXX.|XXXXXX..",
 'U':"XX....XX|XX....XX|XX....XX|XX....XX|XX....XX|XX....XX|XX....XX|XX....XX|XX....XX|XXXXXXXX|.XXXXXX.",
 'N':"XX....XX|XXX...XX|XXXX..XX|XXXX..XX|XX.XX.XX|XX.XX.XX|XX..XXXX|XX..XXXX|XX...XXX|XX....XX|XX....XX",
+'T':"XXXXXXXX|XXXXXXXX|...XX...|...XX...|...XX...|...XX...|...XX...|...XX...|...XX...|...XX...|...XX...",
+'H':"XX....XX|XX....XX|XX....XX|XX....XX|XXXXXXXX|XXXXXXXX|XX....XX|XX....XX|XX....XX|XX....XX|XX....XX",
 'G':".XXXXXX.|XXXXXXX.|XX......|XX......|XX......|XX..XXXX|XX..XXXX|XX....XX|XX....XX|XXXXXXXX|.XXXXXX.",
 }
 def grid(ch):
@@ -136,8 +138,8 @@ def door_layer(n,scale=1):
 if __name__=='__main__':
     src,dst=sys.argv[1:3]
     b=Image.open(src).convert('RGBA')
-    p,pg=paint((139,100),[('ESCAPE FROM',10,1,2,None),('PIXEL',30,2,3,None),('DUNGEON',62,2,3,5)],5)
-    l,lg=paint((240,57),[('ESCAPE FROM',3,1,2,None),('PIXEL DUNGEON',25,2,2,11)],9)
+    p,pg=paint((139,100),[('ESCAPE FROM',10,1,2,None),('PIXEL',30,2,3,None),('DEPTHSO',62,2,3,6)],5)
+    l,lg=paint((240,57),[('ESCAPE FROM',3,1,2,None),('PIXEL DEPTHSO',25,2,2,12)],9)
     b.paste((0,0,0,0),(0,0,512,157))
     for im,at in ((p,(0,0)),(pg,(139,0)),(l,(0,100)),(lg,(240,100))): b.paste(im,at)
     b.save(dst+'/banners.png')

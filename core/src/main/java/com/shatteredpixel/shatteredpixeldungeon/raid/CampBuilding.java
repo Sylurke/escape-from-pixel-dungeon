@@ -26,7 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 /** Places in the camp. Each of them is built and then improved for gold, and looks better with every level. */
 public enum CampBuilding {
 
-	BOARD   ( 150, 500, 1200 ),             //tasks, which give camp xp and gold
+	BOARD   ( 100, 500, 1200 ),             //tasks, which give camp xp and gold
 	TRADER  ( 600, 1200, 2400 ),            //buys loot, and sells a bit of everything
 	ARMORER ( 1000, 1800, 3000 ),           //weapons, armor and upgrade kits
 	CHEMIST ( 800, 1500, 2600 ),            //potions, bombs and questionable food

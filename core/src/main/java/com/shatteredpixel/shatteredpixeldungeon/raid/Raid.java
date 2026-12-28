@@ -21,6 +21,14 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.raid;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfBlink;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.raid.mobs.Scavenger;
 import com.shatteredpixel.shatteredpixeldungeon.raid.mobs.MutantPigeon;
 import com.shatteredpixel.shatteredpixeldungeon.raid.mobs.Mower;
@@ -165,6 +173,14 @@ public class Raid {
 	private static final float KIT_CHANCE  = 0.14f;
 	private static final float JUNK_CHANCE = 0.4f;
 
+	//the job that came with the offer, and whether it was paid
+	public static RaidContract contract;
+	private static int parcelFloor;
+	//what was eaten before leaving
+	public static Meal meal;
+	//the gentle first outing of a new camp
+	public static boolean recon;
+
 	//minutes, as the player would count them
 	public static float minutes;
 
@@ -190,6 +206,9 @@ public class Raid {
 		//what killed the hero, and how much was lost
 		public String cause = "";
 		public int lostItems;
+		//what could have helped, and how many potions and scrolls were never tried
+		public ArrayList<String> unused = new ArrayList<>();
+		public int unknown;
 		//copies of them, and of what wasn't there before the raid
 		public ArrayList<Item> lost = new ArrayList<>();
 		public ArrayList<Item> loot = new ArrayList<>();
@@ -201,6 +220,9 @@ public class Raid {
 		public int xp;
 		public boolean levelUp;
 		public Biome unlocked;
+		//the job of this raid, if there was one, and what it paid
+		public RaidContract contract;
+		public boolean contractDone;
 		//where a new piece of the cipher comes from
 		public Biome cipher;
 	}
@@ -240,14 +262,19 @@ public class Raid {
 		traits = new ArrayList<>( offer.traits );
 		curses.clear();
 		trophies = Camp.trophies.clone();
+		contract = offer.contract;
+		meal = Camp.meal;
+		recon = offer.recon;
 
 		//offset seed so this doesn't line up with other uses of it
 		Random.pushGenerator( Dungeon.seed+2 );
-			hasBoss = Random.Float() < BOSS_CHANCE || offer.cipherWaits();
+			hasBoss = !recon && (Random.Float() < BOSS_CHANCE || offer.cipherWaits());
 			knowKinds();
 			traceLostItem();
 			planGates( 1 );
 			planEncounters( 1 );
+			planContract();
+			if (recon) minibossFloor = 0;
 		Random.popGenerator();
 		setFloor( 1 );
 
@@ -380,6 +407,7 @@ public class Raid {
 		Camp.pack.clear();
 		Camp.worn = new Item[Camp.WORN_SLOTS];
 		Camp.raids++;
+		Camp.meal = null;
 		Camp.offers.clear();
 		if (lostItem != null) Camp.lost.remove( lostItem );
 		Camp.save();
@@ -413,6 +441,40 @@ public class Raid {
 
 		Random.shuffle( possible );
 		while (gateFloors.size() < amount && !possible.isEmpty()) gateFloors.add( possible.remove( 0 ) );
+	}
+
+	//makes sure that what the job asks for can be found
+	private static void planContract(){
+		parcelFloor = 0;
+		if (contract == null) return;
+		int last = hasBoss ? floors-1 : floors;
+		if (contract.type == RaidContract.Type.PARCEL){
+			parcelFloor = Random.IntRange( Math.max( 2, floors/2 ), last );
+		} else if (contract.type == RaidContract.Type.DEMOLISH && gateFloors.isEmpty()){
+			int first = biome == Biome.SEWERS ? RaidTrait.FLOORS_PER_TRAIT+1 : 2;
+			gateFloors.add( first <= last ? Random.IntRange( first, last ) : last );
+		} else if (contract.type == RaidContract.Type.BOUNTY && minibossFloor == 0){
+			minibossFloor = Random.IntRange( Math.min( 3, last ), last );
+		}
+	}
+
+	/** How far the job has got, out of its target. Returning alive is always needed on top. */
+	public static int contractProgress(){
+		if (contract == null) return 0;
+		int progress = 0;
+		switch (contract.type){
+			case CULL:      progress = Statistics.enemiesSlain; break;
+			case PEST:
+				for (Class<? extends Mob> pest : localMobs( 2 )){
+					Integer amount = slain.get( pest );
+					return Math.min( contract.target, amount == null ? 0 : amount );
+				}
+				break;
+			case PARCEL:    progress = Dungeon.hero.belongings.getItem( Parcel.class ) != null ? 1 : 0; break;
+			case BOUNTY:    progress = feats[Feat.MINIBOSS.ordinal()]; break;
+			case DEMOLISH:  progress = feats[Feat.GATE.ordinal()]; break;
+		}
+		return Math.min( contract.target, progress );
 	}
 
 	/** Longer raids always have a miniboss. */
@@ -530,8 +592,12 @@ public class Raid {
 		return has( Trophy.CANDLE ) ? Trophy.HEALTH : 0;
 	}
 
+	private static boolean ate( Meal food ){
+		return active && meal == food;
+	}
+
 	public static float healthMultiplier(){
-		return has( RaidCurse.FRAILTY ) ? RaidCurse.HEALTH : 1f;
+		return (has( RaidCurse.FRAILTY ) ? RaidCurse.HEALTH : 1f) * (ate( Meal.SOUP ) ? Meal.HEALTH : 1f);
 	}
 
 	public static float accuracy(){
@@ -543,6 +609,7 @@ public class Raid {
 	public static int heroDamage( int dmg ){
 		float power = 1f + 0.05f*rank(CampSkill.POWER);
 		if (has( Trophy.FANG ))         power += Trophy.POWER;
+		if (ate( Meal.TEA ))            power += Meal.POWER;
 		if (has( RaidCurse.WEAKNESS ))  power *= RaidCurse.POWER;
 		return power == 1f || dmg <= 0 ? dmg : randomRound( dmg * power );
 	}
@@ -551,6 +618,7 @@ public class Raid {
 		float speed = 1f;
 		if (has( RaidTrait.HUNGER )) speed *= RaidTrait.HUNGER_SPEED;
 		if (has( RaidCurse.HUNGER )) speed *= RaidCurse.HUNGER_SPEED;
+		if (ate( Meal.PANCAKES ))    speed *= Meal.HUNGER;
 		return speed * Perks.hunger();
 	}
 
@@ -568,6 +636,7 @@ public class Raid {
 		float gold = 1f + GOLD_PER_FLOOR*(floor-1);
 		if (has( RaidTrait.GOLD_RUSH )) gold *= RaidTrait.GOLD;
 		if (has( RaidCurse.GREED ))     gold *= RaidCurse.GOLD;
+		if (ate( Meal.BEANS ))          gold *= Meal.GOLD;
 		return gold * Perks.gold();
 	}
 
@@ -592,6 +661,8 @@ public class Raid {
 		if (Random.Float() < JUNK_CHANCE)   finds.add( Junk.random() );
 		if (has( RaidTrait.HERBS ))     finds.add( Generator.randomUsingDefaults( Generator.Category.POTION ) );
 		if (has( RaidTrait.SCROLLS ))   finds.add( Generator.randomUsingDefaults( Generator.Category.SCROLL ) );
+		if (has( RaidTrait.CANTEEN ))   finds.add( new Food() );
+		if (has( RaidTrait.SCRAPYARD )) for (int i = 0; i < RaidTrait.SCRAP; i++) finds.add( Junk.random() );
 		if (has( RaidTrait.ARMORY ))    finds.add( Random.Int( 2 ) == 0 ? Generator.randomWeapon() : Generator.randomArmor() );
 		return finds;
 	}
@@ -639,6 +710,11 @@ public class Raid {
 		if (!active) return;
 		Perks.reachedNewFloor();
 		Hero hero = Dungeon.hero;
+		if (has( RaidTrait.MEDIC ) && floor > 1 && hero.HP < hero.HT){
+			int heal = Math.min( hero.HT - hero.HP, Math.round( hero.HT * RaidTrait.MEDIC_HEAL ) );
+			hero.HP += heal;
+			if (hero.sprite != null) hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString( heal ), FloatingText.HEALING );
+		}
 		switch (hero.heroClass){
 			case WARRIOR:
 				BrokenSeal.WarriorShield shield = hero.buff( BrokenSeal.WarriorShield.class );
@@ -778,7 +854,7 @@ public class Raid {
 			gateFloors.add( next );
 		}
 
-		if (floor > 1 && curses.size() < MAX_CURSES && Random.Float() < ALTAR_CHANCE){
+		if (floor > 1 && !recon && curses.size() < MAX_CURSES && Random.Float() < ALTAR_CHANCE){
 			ArrayList<RaidCurse> left = new ArrayList<>();
 			for (RaidCurse c : RaidCurse.values()) if (!curses.contains( c )) left.add( c );
 			place( level, new CursedAltar( goodItem( Random.IntRange( 2, 3 ) ), Random.element( left ) ) );
@@ -790,6 +866,12 @@ public class Raid {
 
 		//as with gates, the next floor gets it if there's no room
 		if (floor == minibossFloor && !place( level, Miniboss.forBiome( biome ) )) minibossFloor++;
+
+		if (contract != null && contract.type == RaidContract.Type.PARCEL && floor == parcelFloor){
+			int cell = level.randomRespawnCell( null );
+			if (cell == -1 || level.heaps.get( cell ) != null) parcelFloor++;
+			else level.drop( new Parcel(), cell );
+		}
 
 		if (lostItem != null && floor == lostItemFloor){
 			Mob guard = level.createMob();
@@ -835,7 +917,21 @@ public class Raid {
 		if (has( RaidTrait.FURY ))      scale *= RaidTrait.DAMAGE;
 		if (has( RaidCurse.EXPOSURE ))  scale *= RaidCurse.DAMAGE;
 		if (has( Trophy.SCALE ))        scale *= Trophy.ARMOR;
-		return Math.max( 1, randomRound( dmg * scale ) );
+		int result = Math.max( 1, randomRound( dmg * scale ) );
+		if (has( RaidTrait.LEECH ) && src instanceof Mob) leech( (Mob)src, result );
+		return result;
+	}
+
+	private static void leech( Mob mob, int dealt ){
+		if (!mob.isAlive() || mob.HP >= mob.HT) return;
+		int heal = Math.min( mob.HT - mob.HP, randomRound( dealt * RaidTrait.LEECHED ) );
+		if (heal <= 0) return;
+		mob.HP += heal;
+		if (mob.sprite != null) mob.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString( heal ), FloatingText.HEALING );
+	}
+
+	public static float enemySpeed(){
+		return has( RaidTrait.HASTE ) ? RaidTrait.ENEMY_SPEED : 1f;
 	}
 
 	public static int damageToEnemy( int dmg ){
@@ -859,6 +955,7 @@ public class Raid {
 		float boost = 0.1f*rank(CampSkill.LEARNING);
 		if (has( RaidTrait.LESSONS ))   boost += RaidTrait.EXP;
 		if (has( Trophy.BOOK ))         boost += Trophy.EXP;
+		if (ate( Meal.COFFEE ))         boost += Meal.EXP;
 		expCarry += exp * boost;
 		//small margin as 10 * 0.1f isn't exactly 1
 		int bonus = (int)(expCarry + 0.001f);
@@ -866,11 +963,62 @@ public class Raid {
 		return exp + bonus;
 	}
 
+	/** What is worth knowing before taking a step on a floor that was just reached. */
+	public static ArrayList<String> dangers(){
+		ArrayList<String> found = new ArrayList<>();
+		if (!active) return found;
+		if (isBossFloor( floor ))           found.add( Messages.get(Raid.class, "warn_boss") );
+		if (floor == minibossFloor)         found.add( Messages.get(Raid.class, "warn_miniboss") );
+		if (gateFloors.contains( floor ))   found.add( Messages.get(Raid.class, "warn_gate") );
+		return found;
+	}
+
+	/** Things with which the hero could have saved themselves. Only those that they knew about. */
+	static ArrayList<String> unusedSaves( Hero hero ){
+		ArrayList<String> names = new ArrayList<>();
+		for (Item item : hero.belongings){
+			boolean save = item instanceof PotionOfHealing || item instanceof PotionOfShielding
+					|| item instanceof PotionOfInvisibility || item instanceof PotionOfHaste
+					|| item instanceof ScrollOfTeleportation || item instanceof ScrollOfTerror
+					|| item instanceof ScrollOfLullaby || item instanceof EvacuationScroll
+					|| item instanceof StoneOfBlink;
+			if (save && item.isIdentified() && !names.contains( item.name() )) names.add( item.name() );
+		}
+		return names;
+	}
+
+	/** Potions and scrolls that were never tried. */
+	static int unknownSaves( Hero hero ){
+		int amount = 0;
+		for (Item item : hero.belongings){
+			if ((item instanceof Potion || item instanceof Scroll) && !item.isIdentified()) amount += item.quantity();
+		}
+		return amount;
+	}
+
+	/** Gold and things that a death would take right now, the dearest ones first. */
+	static ArrayList<Item> atStake(){
+		ArrayList<Item> items = new ArrayList<>();
+		for (Item item : Dungeon.hero.belongings) if (canKeep( item )) items.add( item );
+		Collections.sort( items, (a, b) -> b.value() - a.value() );
+		return items;
+	}
+
+	/** How much more gold each further floor gives, in percents. */
+	static int goldStep(){
+		return Math.round( 100*GOLD_PER_FLOOR );
+	}
+
+	/** Extra gold for bringing this raid to its end, in percents. */
+	static int goldForFinishing(){
+		return Math.round( 100*goldReward() );
+	}
+
 	// *** Ending ***
 
 	//class gear is handed out anew each raid, and quest items mean nothing outside of it
 	public static boolean canKeep( Item item ){
-		if (item instanceof Bag || item instanceof Waterskin || item instanceof BrokenSeal
+		if (item instanceof Bag || item instanceof Waterskin || item instanceof BrokenSeal || item instanceof Parcel
 				|| isClassItem( item )
 				|| item instanceof Key || item instanceof Amulet || item instanceof LostBackpack
 				|| item instanceof TengusMask || item instanceof KingsCrown
@@ -913,6 +1061,7 @@ public class Raid {
 		result.slain = new HashMap<>( slain );
 		result.feats = feats.clone();
 		result.minutes = Math.round( minutes );
+		result.contract = contract;
 		Camp.kitLuck = kitLuck;
 		Camp.settledSeed = Dungeon.seed;
 		return result;
@@ -987,6 +1136,13 @@ public class Raid {
 			if (canKeep( item )) loot.add( item );
 		}
 
+		//the job is paid to whoever comes back with it done
+		result.contractDone = contract != null && contractProgress() >= contract.target;
+		if (result.contractDone){
+			result.xp += contract.xp;
+			if (contract.mayGiveKit() && Random.Float() < RaidContract.KIT_CHANCE) loot.add( UpgradeKit.any() );
+		}
+
 		//bosses can only be passed by beating them, and guard something valuable. Long raids pay with the same
 		int prizes = 0;
 		if (result.boss) prizes++;
@@ -1023,7 +1179,9 @@ public class Raid {
 			result.gold += Math.round( Dungeon.gold * goldReward() );
 			Camp.extractions++;
 			Camp.deathStreak = 0;
+			Camp.streak++;
 		}
+		if (result.contractDone) result.gold += contract.gold;
 		Camp.gold += result.gold;
 		//every great boss has a piece of it
 		if (result.boss && !Camp.cipher[biome.ordinal()]){
@@ -1040,7 +1198,7 @@ public class Raid {
 
 	private static float goldReward(){
 		return RaidLength.of( floors ).gold + threat.gold() + dangerReward() + (has( Trophy.COIN ) ? Trophy.GOLD : 0f)
-				+ Perks.returnGold();
+				+ Perks.returnGold() + Camp.streakBonus();
 	}
 
 	private static void addTrophy( Trophy trophy, Result result ){
@@ -1058,11 +1216,16 @@ public class Raid {
 	/** The hero died. Everything they carried is gone, unless somebody happens to find a part of it. */
 	public static void lose( Object cause ){
 		if (!active) return;
+		ArrayList<String> unused = unusedSaves( Dungeon.hero );
+		int unknown = unknownSaves( Dungeon.hero );
 		Result result = settle( false );
+		result.unused = unused;
+		result.unknown = unknown;
 		ArrayList<Item> lost = lostItems();
 		result.cause = RaidRecord.nameOf( cause );
 		result.lostItems = lost.size();
 		Camp.deathStreak++;
+		Camp.streak = 0;
 		if (Random.Float() < recoveryChance()) recover( lost, result );
 		for (Item item : lost) result.lost.add( item.duplicate() );
 		//somebody in the dungeon finds the rest
@@ -1175,6 +1338,10 @@ public class Raid {
 	private static final String MINIBOSS    = "miniboss_floor";
 	private static final String KIT_LUCK    = "kit_luck";
 	private static final String MINUTES     = "minutes";
+	private static final String CONTRACT    = "contract";
+	private static final String PARCEL_FLOOR = "parcel_floor";
+	private static final String MEAL        = "meal";
+	private static final String RECON       = "recon";
 
 	public static void storeInBundle( Bundle bundle ){
 		Perks.storeInBundle( bundle );
@@ -1190,6 +1357,10 @@ public class Raid {
 		bundle.put( MINIBOSS, minibossFloor );
 		bundle.put( KIT_LUCK, kitLuck );
 		bundle.put( MINUTES, minutes );
+		if (contract != null) bundle.put( CONTRACT, contract );
+		bundle.put( PARCEL_FLOOR, parcelFloor );
+		if (meal != null) bundle.put( MEAL, meal );
+		bundle.put( RECON, recon );
 		bundle.put( BIOME, biome );
 		bundle.put( FLOORS, floors );
 		bundle.put( FLOOR, floor );
@@ -1261,6 +1432,10 @@ public class Raid {
 		}
 		kitLuck = bundle.getInt( KIT_LUCK );
 		minutes = bundle.getFloat( MINUTES );
+		contract = bundle.contains( CONTRACT ) ? (RaidContract)bundle.get( CONTRACT ) : null;
+		parcelFloor = bundle.getInt( PARCEL_FLOOR );
+		meal = bundle.contains( MEAL ) ? bundle.getEnum( MEAL, Meal.class ) : null;
+		recon = bundle.getBoolean( RECON );
 		active = true;
 	}
 }

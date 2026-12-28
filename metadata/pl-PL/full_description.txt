@@ -1,6 +1,6 @@
 Świat skończył się we wtorek, tuż przed zamknięciem sklepów. Kto zdążył zejść do metra, mieszka tam do dziś. Ty też.
 
-Escape from Pixel Dungeon to turowy roguelike o wypadach. Wybierasz miejsce, pakujesz sprzęt i schodzisz do losowego lochu. Jeśli wrócisz, łup jest Twój. Jeśli zginiesz, przepada wszystko, co masz przy sobie.
+Escape from Pixel Depths to turowy roguelike o wypadach. Wybierasz miejsce, pakujesz sprzęt i schodzisz do losowego lochu. Jeśli wrócisz, łup jest Twój. Jeśli zginiesz, przepada wszystko, co masz przy sobie.
 
 WYPADY
 - Pięć miejsc: stare kanały, opuszczone więzienie, kopalnia odpadów, martwa galeria i reaktor.

@@ -18,7 +18,7 @@ def feature(assets):
     for y in range(66):
         for x in range(w):
             r,g,b,_=im.getpixel((x,y)); k=.45+.55*max(0,(y-46)/20); im.putpixel((x,y),(int(r*k),int(g*k),int(b*k),255))
-    logo,glow=paint((240,57),[('ESCAPE FROM',3,1,2,None),('PIXEL DUNGEON',25,2,2,11)],9)
+    logo,glow=paint((240,57),[('ESCAPE FROM',3,1,2,None),('PIXEL DEPTHSO',25,2,2,12)],9)
     im.alpha_composite(logo,(8,3))
     classes=['warrior','mage','rogue','huntress','duelist','cleric']
     for i,c in enumerate(classes):

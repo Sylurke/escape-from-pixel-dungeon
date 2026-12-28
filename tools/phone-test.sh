@@ -37,11 +37,10 @@ adb shell am start -W -n "$PACKAGE/com.shatteredpixel.shatteredpixeldungeon.andr
 sleep 25
 shot 1-start; alive start
 
-# the places are in a 1080x2400 picture: whatever is there, taps all over the screen mustn't break anything
+# the places are in a 1080x2400 picture: into the camp, a class, a raid, a few steps and the backpack
 i=2
-for spot in "540 1700" "540 1500" "540 1300" "300 1200" "540 2250" "800 2250" "540 1200" "540 1800" "300 700" "540 2000" "800 2250" "540 1400"; do
-	set -- $spot
-	tap "$1" "$2" 4
+for spot in ${SPOTS:-540,2060 540,100 540,1708 475,1170 540,1321 800,2325 540,1390 540,1620 540,1680 540,1200 540,1000 300,1200 800,1300 540,1500 950,2330 540,1100}; do
+	tap "${spot%,*}" "${spot#*,}" 5
 	shot "$i-tap"; alive "tap $i"
 	i=$((i+1))
 done

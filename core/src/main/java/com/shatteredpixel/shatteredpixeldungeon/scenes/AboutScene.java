@@ -73,7 +73,7 @@ public class AboutScene extends PixelScene {
 		CreditsBlock shpx = new CreditsBlock(true, Window.SHPX_COLOR,
 				"Shattered Pixel Dungeon",
 				Icons.SHPX.get(),
-				"_Escape from Pixel Dungeon_ is an unofficial, modified version of this game.\n\nDeveloped by: _Evan Debenham_\nBased on Pixel Dungeon's open source",
+				"_Escape from Pixel Depths_ is an unofficial, modified version of this game.\n\nDeveloped by: _Evan Debenham_\nBased on Pixel Dungeon's open source",
 				"ShatteredPixel.com",
 				"https://ShatteredPixel.com");
 		if (landscape()){
@@ -138,7 +138,7 @@ public class AboutScene extends PixelScene {
 		//*** This version ***
 
 		CreditsBlock own = new CreditsBlock(true, Window.TITLE_COLOR,
-				"Escape from Pixel Dungeon",
+				"Escape from Pixel Depths",
 				null,
 				Messages.get(this, "own"),
 				Messages.get(this, "source"),

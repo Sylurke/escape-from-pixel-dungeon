@@ -1,4 +1,4 @@
-Own art of Escape from Pixel Dungeon, drawn by scripts (Python 3 with Pillow). `original` has the sheets of Shattered Pixel Dungeon that they start from.
+Own art of Escape from Pixel Depths, drawn by scripts (Python 3 with Pillow). `original` has the sheets of Shattered Pixel Dungeon that they start from.
 
     python3 heroes.py original <out>                    core/src/main/assets/sprites/<class>.png
     python3 items.py original/items.png <out>/items.png core/src/main/assets/sprites/items.png

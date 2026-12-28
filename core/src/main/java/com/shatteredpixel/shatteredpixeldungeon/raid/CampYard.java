@@ -214,5 +214,26 @@ public class CampYard extends Component {
 		fire.pos( x - 4, base - 13, 8, 2 );
 		fire.pour( FlameParticle.FACTORY, 0.06f );
 		add( fire );
+
+		//the pot that hangs over it
+		RenderedTextBlock label = PixelScene.renderTextBlock( Messages.get(this, "kettle"), 5 );
+		//something is waiting to be eaten on the way
+		if (Camp.meal != null) label.hardlight( 0x99DD77 );
+		label.setPos( x - label.width()/2f, base + 3 );
+		PixelScene.align( label );
+		ColorBlock shade = new ColorBlock( label.width() + 4, label.height() + 2, 0x99000000 );
+		shade.x = label.left() - 2;
+		shade.y = label.top() - 1;
+		labels.add( shade );
+		labels.add( label );
+
+		PointerArea area = new PointerArea( x - 12, base - 20, 24, 30 ){
+			@Override
+			protected void onClick( PointerEvent event ){
+				Sample.INSTANCE.play( Assets.Sounds.CLICK );
+				scene.showKettle();
+			}
+		};
+		add( area );
 	}
 }

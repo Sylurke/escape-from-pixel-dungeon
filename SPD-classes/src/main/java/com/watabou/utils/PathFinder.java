@@ -99,6 +99,9 @@ public class PathFinder {
 					mins = n;
 				}
 			}
+			//the map is shared by all threads, so another search can spoil it halfway.
+			//Without this the path would grow until the game ran out of memory
+			if (mins == s) return null;
 			s = mins;
 			result.add( s );
 		} while (s != to);

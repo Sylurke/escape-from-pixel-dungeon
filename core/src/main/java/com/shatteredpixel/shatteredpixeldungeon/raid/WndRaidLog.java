@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.raid;
 
+import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CampScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -86,6 +87,19 @@ public class WndRaidLog extends Window {
 			next.setRect( 0, y, width, BTN_HEIGHT );
 			add( next );
 			y = next.bottom() + GAP;
+		}
+
+		if (!Camp.journal.isEmpty()){
+			RedButton report = new RedButton( Messages.get(this, "report"), 7 ){
+				@Override
+				protected void onClick() {
+					Gdx.app.getClipboard().setContents( TestReport.text() );
+					scene.message( Messages.get(WndRaidLog.class, "report_copied") );
+				}
+			};
+			report.setRect( 0, y, width, BTN_HEIGHT );
+			add( report );
+			y = report.bottom() + GAP;
 		}
 
 		resize( width, (int)Math.ceil( y - GAP ) );

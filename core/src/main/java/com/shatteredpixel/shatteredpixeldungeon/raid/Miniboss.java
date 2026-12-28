@@ -58,8 +58,22 @@ public class Miniboss extends ChampionEnemy {
 		rays = 6;
 	}
 
+	/** A habit that makes two meetings with the same one differ. */
+	public enum Temper {
+		HARDENED,       //takes less damage
+		NIMBLE,         //moves faster
+		REGENERATING;   //slowly heals
+	}
+
+	private static final float HARDENED_TAKES   = 0.8f;
+	public static final float NIMBLE_SPEED      = 1.3f;
+	private static final int TURNS_PER_HEAL     = 2;
+
+	public Temper temper = Temper.HARDENED;
+
 	private boolean noticed;
 	private boolean enraged;
+	private int sinceHeal;
 
 	public static Mob forBiome( Biome biome ){
 		Mob mob;
@@ -70,7 +84,7 @@ public class Miniboss extends ChampionEnemy {
 			case CITY:              mob = new Manager(); break;
 			case HALLS:             mob = new PatientZero(); break;
 		}
-		Buff.affect( mob, Miniboss.class );
+		Buff.affect( mob, Miniboss.class ).temper = Random.element( Temper.values() );
 		return mob;
 	}
 
@@ -80,6 +94,7 @@ public class Miniboss extends ChampionEnemy {
 		if (!noticed && Dungeon.level.heroFOV[mob.pos] && mob.state != mob.SLEEPING){
 			noticed = true;
 			GLog.n( Messages.get(mob, "notice") );
+			GLog.w( Messages.get(Miniboss.class, temper.name()) );
 			BossHealthBar.assignBoss( mob );
 			Dungeon.hero.interrupt();
 		}
@@ -87,6 +102,10 @@ public class Miniboss extends ChampionEnemy {
 			enraged = true;
 			if (Dungeon.level.heroFOV[mob.pos]) GLog.n( Messages.get(mob, "enrage") );
 			((Enraged)mob).enrage();
+		}
+		if (temper == Temper.REGENERATING && noticed && mob.isAlive() && mob.HP < mob.HT && ++sinceHeal >= TURNS_PER_HEAL){
+			sinceHeal = 0;
+			mob.HP++;
 		}
 		spend( TICK );
 		return true;
@@ -128,18 +147,25 @@ public class Miniboss extends ChampionEnemy {
 	}
 
 	@Override
+	public float damageTakenFactor(){
+		return temper == Temper.HARDENED ? HARDENED_TAKES : 1f;
+	}
+
+	@Override
 	public float meleeDamageFactor(){
 		return 1.15f;
 	}
 
 	private static final String NOTICED = "noticed";
 	private static final String ENRAGED = "enraged";
+	private static final String TEMPER  = "temper";
 
 	@Override
 	public void storeInBundle( Bundle bundle ){
 		super.storeInBundle( bundle );
 		bundle.put( NOTICED, noticed );
 		bundle.put( ENRAGED, enraged );
+		bundle.put( TEMPER, temper );
 	}
 
 	@Override
@@ -147,5 +173,6 @@ public class Miniboss extends ChampionEnemy {
 		super.restoreFromBundle( bundle );
 		//the health bar has to be shown again after loading
 		enraged = bundle.getBoolean( ENRAGED );
+		if (bundle.contains( TEMPER )) temper = bundle.getEnum( TEMPER, Temper.class );
 	}
 }

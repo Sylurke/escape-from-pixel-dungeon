@@ -286,10 +286,11 @@ public abstract class Actor implements Bundlable {
 				}
 			}
 
-			if  (current != null) {
+			//it may be cleared from another thread at any moment
+			Actor acting = current;
+			if  (acting != null) {
 
-				now = current.time;
-				Actor acting = current;
+				now = acting.time;
 
 				if (acting instanceof Char && ((Char) acting).sprite != null) {
 					// If it's character's turn to act, but its sprite

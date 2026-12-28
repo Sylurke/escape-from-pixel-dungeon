@@ -1,8 +1,8 @@
-# Privacy policy: Escape from Pixel Dungeon
+# Privacy policy: Escape from Pixel Depths
 
 Last updated: December 26, 2026
 
-This policy covers the Android game Escape from Pixel Dungeon (`com.wypady.pixeldungeon`), published on Google Play by the developer named on the game's store page.
+This policy covers the Android game Escape from Pixel Depths (`com.deephatchgames.pixeldepths`), published on Google Play by the developer named on the game's store page.
 
 **The game doesn't collect, store on any server, share or sell any personal data.** It has no accounts, ads, analytics or tracking, and it doesn't need the internet to be played.
 
@@ -18,11 +18,11 @@ Contact: the email address given on the game's page in Google Play.
 
 ---
 
-# Polityka prywatności: Escape from Pixel Dungeon
+# Polityka prywatności: Escape from Pixel Depths
 
 Ostatnia zmiana: 26 grudnia 2026
 
-Ta polityka dotyczy gry Escape from Pixel Dungeon na Androida (`com.wypady.pixeldungeon`), wydanej w Google Play przez wydawcę podanego na stronie gry w sklepie.
+Ta polityka dotyczy gry Escape from Pixel Depths na Androida (`com.deephatchgames.pixeldepths`), wydanej w Google Play przez wydawcę podanego na stronie gry w sklepie.
 
 **Gra nie zbiera, nie przechowuje na żadnym serwerze, nie udostępnia ani nie sprzedaje danych osobowych.** Nie ma kont, reklam, statystyk ani śledzenia i nie potrzebuje internetu.
 

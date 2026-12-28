@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors;
 
+import com.shatteredpixel.shatteredpixeldungeon.raid.Miniboss;
+import com.shatteredpixel.shatteredpixeldungeon.raid.Raid;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -784,6 +786,9 @@ public abstract class Char extends Actor {
 		speed *= Swiftness.speedBoost(this, glyphLevel(Swiftness.class));
 		speed *= Flow.speedBoost(this, glyphLevel(Flow.class));
 		speed *= Bulk.speedBoost(this, glyphLevel(Bulk.class));
+		if (alignment == Alignment.ENEMY) speed *= Raid.enemySpeed();
+		Miniboss miniboss = buff( Miniboss.class );
+		if (miniboss != null && miniboss.temper == Miniboss.Temper.NIMBLE) speed *= Miniboss.NIMBLE_SPEED;
 
 		return speed;
 	}

@@ -1,4 +1,4 @@
-# Escape from Pixel Dungeon
+# Escape from Pixel Depths
 
 An unofficial modification of [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) 4.0.4 by Evan Debenham, which is based on [Pixel Dungeon](https://github.com/00-Evan/pixel-dungeon-gradle) by Watabou. Neither of them makes or endorses this version. Please don't send them questions or bug reports about it.
 

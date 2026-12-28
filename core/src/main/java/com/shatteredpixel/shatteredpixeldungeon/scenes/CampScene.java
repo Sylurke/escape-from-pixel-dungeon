@@ -57,6 +57,7 @@ import com.shatteredpixel.shatteredpixeldungeon.raid.Raid;
 import com.shatteredpixel.shatteredpixeldungeon.raid.RaidLength;
 import com.shatteredpixel.shatteredpixeldungeon.raid.RaidOffer;
 import com.shatteredpixel.shatteredpixeldungeon.raid.RaidTrait;
+import com.shatteredpixel.shatteredpixeldungeon.raid.Meal;
 import com.shatteredpixel.shatteredpixeldungeon.raid.Trophy;
 import com.shatteredpixel.shatteredpixeldungeon.raid.WndCampPlace;
 import com.shatteredpixel.shatteredpixeldungeon.raid.WndCampItem;
@@ -248,6 +249,37 @@ public class CampScene extends PixelScene {
 	private void show( View view ){
 		this.view = view;
 		build();
+	}
+
+	/** The pot over the fire: one meal can be eaten before each raid. */
+	public void showKettle(){
+		final Meal[] meals = Meal.values();
+		String[] names = new String[meals.length];
+		for (int i = 0; i < meals.length; i++){
+			names[i] = meals[i] == Camp.meal ? Messages.get(this, "meal_eaten", meals[i].title()) : meals[i].title();
+		}
+		String body = Messages.get(this, raidInProgress ? "kettle_later" : "kettle_body", Meal.price(), Camp.gold);
+		addToFront( new WndOptions( Messages.get(this, "kettle_title"), body, names ){
+			@Override
+			protected boolean enabled( int index ) {
+				return meals[index] != Camp.meal && (Camp.meal != null || Camp.gold >= Meal.price());
+			}
+
+			@Override
+			protected boolean hasInfo( int index ) {
+				return true;
+			}
+
+			@Override
+			protected void onInfo( int index ) {
+				message( meals[index].title() + "\n\n" + meals[index].desc() );
+			}
+
+			@Override
+			protected void onSelect( int index ) {
+				if (Camp.cook( meals[index] )) changed();
+			}
+		} );
 	}
 
 	/** Called when a place in the camp is tapped. */
@@ -478,11 +510,23 @@ public class CampScene extends PixelScene {
 		String[] names = new String[Camp.offers.size()];
 		for (int i = 0; i < names.length; i++){
 			RaidOffer offer = Camp.offers.get( i );
-			names[i] = Messages.get(this, "offer", offer.biome.title(), RaidLength.of( offer.floors ).title(), offer.traits.get( 0 ).title());
+			names[i] = offer.recon ? Messages.get(this, "offer_recon", offer.biome.title()) :
+					Messages.get(this, "offer", offer.biome.title(), RaidLength.of( offer.floors ).title(), offer.traits.get( 0 ).title());
 		}
-		addToFront( new WndOptions( Icons.get(Icons.ENTER), Messages.get(this, "offers_title"), Messages.get(this, "offers_body"), names ){
+		addToFront( new WndOptions( Icons.get(Icons.ENTER), Messages.get(this, "offers_title"), Messages.get(this, Camp.offers.get( 0 ).recon ? "offers_recon" : "offers_body"), names ){
 			@Override
 			protected int textSize() { return 7; }
+
+			//what the words on a button stand for
+			@Override
+			protected boolean hasInfo( int index ) {
+				return !Camp.offers.get( index ).recon;
+			}
+
+			@Override
+			protected void onInfo( int index ) {
+				message( offerInfo( Camp.offers.get( index ) ) );
+			}
 
 			@Override
 			protected void onSelect( int index ) {
@@ -491,7 +535,31 @@ public class CampScene extends PixelScene {
 		} );
 	}
 
+	private String offerInfo( RaidOffer offer ){
+		RaidTrait trait = offer.traits.get( 0 );
+		String text = "_" + trait.title() + "_\n" + trait.desc();
+		if (offer.contract != null){
+			text += "\n\n" + Messages.get(this, "depart_contract", offer.contract.desc( offer.biome ), offer.contract.gold);
+		}
+		if (RaidLength.of( offer.floors ) != RaidLength.SHORT){
+			text += "\n\n" + Messages.get(this, "depart_more_traits", RaidTrait.FLOORS_PER_TRAIT);
+		}
+		return text;
+	}
+
 	private void confirmDepart( RaidOffer offer ){
+		if (offer.recon){
+			String text = Messages.get(this, "depart_recon");
+			if (Camp.meal != null) text += "\n\n" + Messages.get(this, "depart_meal", Camp.meal.title());
+			addToFront( new WndOptions( Icons.get(Icons.ENTER), offer.biome.title(), text,
+					Messages.get(this, "depart_yes"), Messages.get(this, "cancel") ){
+				@Override
+				protected void onSelect( int index ) {
+					if (index == 0) Raid.depart( offer );
+				}
+			} );
+			return;
+		}
 		RaidLength length = RaidLength.of( offer.floors );
 		RaidTrait trait = offer.traits.get( 0 );
 
@@ -507,6 +575,17 @@ public class CampScene extends PixelScene {
 		if (length == RaidLength.LONG)  text += " " + Messages.get(this, "depart_prize");
 
 		if (offer.cipherWaits())        text += "\n\n" + Messages.get(this, "depart_cipher");
+
+		if (offer.contract != null){
+			text += "\n\n" + Messages.get(this, "depart_contract", offer.contract.desc( offer.biome ), offer.contract.gold);
+			if (offer.contract.mayGiveKit()) text += " " + Messages.get(this, "depart_contract_kit");
+		}
+		if (Camp.streak > 0){
+			text += "\n\n" + Messages.get(this, "depart_streak", Camp.streak, Math.round( 100*Camp.streakBonus() ));
+		}
+		if (Camp.meal != null){
+			text += "\n\n" + Messages.get(this, "depart_meal", Camp.meal.title());
+		}
 
 		text += "\n\n" + Messages.get(this, "depart_threat");
 

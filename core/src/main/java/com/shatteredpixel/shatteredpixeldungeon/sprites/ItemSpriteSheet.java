@@ -891,8 +891,9 @@ public class ItemSpriteSheet {
 	public static final int SCRATCH_CARD   = CUST+15;
 	public static final int RUBBER_DUCK    = CUST+16;
 	public static final int SMELLY_SOCK    = CUST+17;
+	public static final int PARCEL         = CUST+18;
 	static {
-		for (int i = 0; i < 18; i++) assignItemRect( CUST+i, 16, 16 );
+		for (int i = 0; i < 19; i++) assignItemRect( CUST+i, 16, 16 );
 	}
 
 	public static class Icons {

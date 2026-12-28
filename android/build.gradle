@@ -68,6 +68,14 @@ android {
         }
     }
 
+    //test builds keep the id they have always had, so that they update over the installed game.
+    //Only the store build uses appPackageName
+    androidComponents {
+        onVariants(selector().withBuildType("debug")) { variant ->
+            variant.applicationId.set("com.wypady.pixeldungeon.indev")
+        }
+    }
+
     sourceSets {
         main {
             jniLibs.srcDirs = ['libs']

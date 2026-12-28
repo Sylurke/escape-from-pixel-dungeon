@@ -13,13 +13,13 @@ buildscript {
 allprojects {
 
     ext {
-        appName = 'Escape from Pixel Dungeon'
-        appPackageName = 'com.wypady.pixeldungeon'
+        appName = 'Escape from Pixel Depths'
+        appPackageName = 'com.deephatchgames.pixeldepths'
         appDevEmail = ''
 
         //Full releases gets +2 on version code, needed for an F-Droid quirk
-        appVersionCode = 944
-        appVersionName = '1.0.0'
+        appVersionCode = 947
+        appVersionName = '1.2.0'
 
         appJavaCompatibility = JavaVersion.VERSION_11
 

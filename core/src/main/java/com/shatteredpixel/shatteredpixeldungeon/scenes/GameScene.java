@@ -641,7 +641,15 @@ public class GameScene extends PixelScene {
 				GLog.h(Messages.get(this, "descend"), Raid.floor);
 				RaidTrait joined = Raid.traitJoining(Raid.floor);
 				if (joined != null)                         GLog.w(Messages.get(Raid.class, "trait", joined.title(), joined.desc()));
-				if (joined != null && Raid.floor > 1)       addToFront(new WndTitledMessage(Icons.get(Icons.WARNING), joined.title(), Messages.get(Raid.class, "new_trait", joined.desc())));
+				ArrayList<String> dangers = Raid.dangers();
+				for (String danger : dangers)               GLog.w(danger);
+				boolean newTrait = joined != null && Raid.floor > 1;
+				if (newTrait || !dangers.isEmpty()){
+					String text = newTrait ? Messages.get(Raid.class, "new_trait", joined.desc()) : "";
+					for (String danger : dangers) text += (text.isEmpty() ? "" : "\n\n") + danger;
+					addToFront(new WndTitledMessage(Icons.get(Icons.WARNING),
+							newTrait ? joined.title() : Messages.get(Raid.class, "warning"), text));
+				}
 				if (Raid.isBossFloor(Raid.floor))           GLog.n(Messages.get(Raid.class, "boss_floor"));
 				else if (Raid.onLastFloor())                GLog.p(Messages.get(Raid.class, "last_floor"));
 				else if (Raid.isBossFloor(Raid.floor+1))    GLog.w(Messages.get(Raid.class, "boss_near"));

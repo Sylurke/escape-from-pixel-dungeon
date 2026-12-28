@@ -45,6 +45,8 @@ public class RaidRecord implements Bundlable {
 	public int gold;
 	public String cause = "";
 	public int minutes;
+	//what the raid was like, for reports from tests
+	public String details = "";
 
 	//needed for loading
 	public RaidRecord(){}
@@ -61,6 +63,13 @@ public class RaidRecord implements Bundlable {
 		gold = died ? Dungeon.gold : result.gold;
 		cause = result.cause;
 		minutes = result.minutes;
+		for (RaidTrait t : Raid.traits) details += (details.isEmpty() ? "" : ",") + t.name();
+		if (Raid.recon)             details += "recon";
+		if (result.contract != null) details += "; " + result.contract.type.name() + (result.contractDone ? " done" : " not done");
+		if (Raid.meal != null)      details += "; " + Raid.meal.name();
+		if (!result.unused.isEmpty() || result.unknown > 0){
+			details += "; unused " + result.unused + " unknown " + result.unknown;
+		}
 	}
 
 	/** Readable name of whatever dealt the last blow. */
@@ -85,6 +94,7 @@ public class RaidRecord implements Bundlable {
 				+ (minutes > 0 ? " " + Messages.get( this, "time", minutes ) : "");
 	}
 
+	private static final String DETAILS = "details";
 	private static final String OUTCOME = "outcome";
 	private static final String BIOME   = "biome";
 	private static final String FLOOR   = "floor";
@@ -108,6 +118,7 @@ public class RaidRecord implements Bundlable {
 		bundle.put( GOLD, gold );
 		bundle.put( CAUSE, cause );
 		bundle.put( MINUTES, minutes );
+		bundle.put( DETAILS, details );
 	}
 
 	@Override
@@ -122,5 +133,6 @@ public class RaidRecord implements Bundlable {
 		gold = bundle.getInt( GOLD );
 		cause = bundle.getString( CAUSE );
 		minutes = bundle.getInt( MINUTES );
+		details = bundle.getString( DETAILS );
 	}
 }

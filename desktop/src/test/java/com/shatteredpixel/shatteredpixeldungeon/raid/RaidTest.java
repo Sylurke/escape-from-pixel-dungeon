@@ -112,7 +112,7 @@ public class RaidTest {
 		folder = base;
 
 		Game.version = "test";
-		Game.versionCode = 944;
+		Game.versionCode = 947;
 
 		Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
 		if (STORE) config.setWindowedMode( 1080, 1920 );
@@ -215,6 +215,8 @@ public class RaidTest {
 		if (part.equals( "all" ) || part.equals( "perks" )) perks();
 		if (part.equals( "all" ) || part.equals( "support" )) support();
 		if (part.equals( "all" ) || part.equals( "events" )) events();
+		if (part.equals( "all" ) || part.equals( "extras" )) extras();
+		if (part.equals( "all" ) || part.equals( "gentle" )) gentle();
 		if (part.equals( "all" ) || part.equals( "meetings" )) meetings();
 		if (part.equals( "all" ) || part.equals( "finale" )){
 			secretRooms();
@@ -335,6 +337,9 @@ public class RaidTest {
 
 	//wakes the boss, then has it lose at once
 	private static void boss( Biome biome ) throws Exception {
+		//the warning about the boss waits to be read
+		waitFor( "boss warning", () -> topWindow() instanceof com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage );
+		onRender( () -> { topWindow().hide(); return null; } );
 		onRender( () -> {
 			if (Dungeon.level instanceof PrisonBossLevel)   ((PrisonBossLevel)Dungeon.level).progress();
 			else                                            Dungeon.level.seal();
@@ -396,7 +401,7 @@ public class RaidTest {
 	}
 
 	private static void buildings() throws Exception {
-		onRender( () -> { Camp.gold = 100; ((CampScene)Game.scene()).changed(); return null; } );
+		onRender( () -> { Camp.gold = 99; ((CampScene)Game.scene()).changed(); return null; } );
 		visit( CampBuilding.FORGE );
 		shot( "03a-not-built" );
 		onRender( () -> { topWindow().hide(); return null; } );
@@ -603,7 +608,7 @@ public class RaidTest {
 
 			int before = Camp.extractions;
 			int xp = Camp.xp;
-			int gold = Camp.gold + Math.round( 77 * (1 + Raid.threat.gold()) );
+			int gold = Camp.gold + 77 + Math.round( 77 * (Raid.threat.gold() + Camp.streakBonus()) );
 			onRender( () -> {
 				new Sword().upgrade( 2 ).collect();
 				new ScrollOfUpgrade().collect();
@@ -1774,6 +1779,7 @@ public class RaidTest {
 			for (RaidTrait t : RaidTrait.values()) check( !(t.title() + t.desc()).contains( "!!!" ), "text of " + t );
 			for (RaidCurse c : RaidCurse.values()) check( !(c.title() + c.desc()).contains( "!!!" ), "text of " + c );
 			for (Trophy t : Trophy.values()) check( !(t.title() + t.desc()).contains( "!!!" ), "text of " + t );
+			Camp.extractions = Math.max( Camp.extractions, RaidOffer.ALL_UNLOCKED );
 			Camp.unlocked = 2;
 			Camp.ranks = new int[CampSkill.values().length];
 			Camp.offers.clear();
@@ -2285,6 +2291,274 @@ public class RaidTest {
 		check( Camp.journal.get( 0 ).outcome == RaidRecord.Outcome.EARLY && !Camp.journal.get( 0 ).desc().contains( "!!!" ), Camp.journal.get( 0 ).desc() );
 		check( !Raid.inProgress(), "and it's over" );
 		onRender( () -> { topWindow().hide(); return null; } );
+	}
+
+	/** The first outing, systems showing up one by one, warnings, stakes, and the report. */
+	private static void gentle() throws Exception {
+		onRender( () -> {
+			Camp.startOver();
+			Camp.founded = true;
+			Camp.heroClass = HeroClass.WARRIOR;
+			Camp.save();
+			ShatteredPixelDungeon.switchNoFade( CampScene.class );
+			return null;
+		} );
+		openCamp();
+		onRender( () -> {
+			if (topWindow() != null) topWindow().hide();
+			for (int i = 0; i < 500; i++){
+				ArrayList<RaidOffer> early = RaidOffer.forCamp( 2, 5, 1 );
+				ArrayList<RaidOffer> middle = RaidOffer.forCamp( 2, 5, 2 );
+				check( early.size() == 3 && middle.size() == 3, "three offers after the recon" );
+				for (RaidOffer o : early) check( o.contract == null, "no contracts yet" );
+				for (RaidOffer o : middle) check( o.contract != null, "contracts after two returns" );
+				for (RaidOffer o : early) for (RaidTrait t : o.traits) check( t.basic(), "only plain traits: " + t );
+			}
+			check( RaidOffer.forCamp( 0, 3, 0 ).size() == 3 && RaidOffer.forCamp( 0, 2, 0 ).get( 0 ).recon, "the recon can be tried a few times" );
+			Camp.offers.clear();
+			invoke( "chooseRaid" );
+			return null;
+		} );
+		check( Camp.offers.size() == 1 && Camp.offers.get( 0 ).recon, "a new camp starts with a recon" );
+		shot( "70-recon-offer" );
+		select( 0 );
+		shot( "70a-recon" );
+		onRender( () -> { topWindow().hide(); Camp.load(); return null; } );
+		check( Camp.offers.get( 0 ).recon, "the recon is saved as one" );
+		for (int i = 0; i < 4; i++){
+			depart( HeroClass.WARRIOR, RaidOffer.recon(), false );
+			check( Raid.recon && !Raid.hasBoss && Raid.minibossFloor == 0 && Raid.gateFloors.isEmpty() && Raid.floors == 5, "nothing to be surprised by" );
+			while (!Raid.onLastFloor()){
+				descend();
+				check( Raid.dangers().isEmpty(), "no dangers " + Raid.dangers() );
+				for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : Dungeon.level.mobs){
+					check( !(m instanceof CursedAltar) && !(m instanceof HellGate), "no altars or gates" );
+				}
+			}
+			onRender( () -> { Raid.abandon(); return null; } );
+			openCamp();
+			onRender( () -> { if (topWindow() != null) topWindow().hide(); return null; } );
+		}
+
+		//warnings, what is at stake on the way out, and what was left unused
+		onRender( () -> { Camp.extractions = 5; return null; } );
+		depart( HeroClass.WARRIOR, new RaidOffer( Biome.PRISON, 9, new ArrayList<>( java.util.Arrays.asList( RaidTrait.FURY, RaidTrait.DARKNESS ) ) ), false );
+		onRender( () -> {
+			Raid.minibossFloor = 2;
+			Raid.gateFloors.clear();
+			Raid.gateFloors.add( 2 );
+			return null;
+		} );
+		descend();
+		check( Raid.dangers().size() == 2, "warned of both " + Raid.dangers() );
+		waitFor( "warning", () -> topWindow() instanceof com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage );
+		shot( "71-warning" );
+		onRender( () -> { topWindow().hide(); return null; } );
+		while (Raid.floor < 5){
+			descend();
+			onRender( () -> { if (topWindow() != null) topWindow().hide(); return null; } );
+		}
+		onRender( () -> {
+			Dungeon.gold = 350;
+			new Sword().upgrade( 3 ).identify().collect();
+			return null;
+		} );
+		check( !useExit(), "a way out" );
+		waitFor( "window", () -> topWindow() instanceof WndLeaveEarly );
+		shot( "72-stakes" );
+		onRender( () -> {
+			topWindow().hide();
+			new PotionOfHealing().identify().collect();
+			new EvacuationScroll().identify().collect();
+			Raid.lose( new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton() );
+			ShatteredPixelDungeon.switchScene( CampScene.class );
+			return null;
+		} );
+		check( Raid.lastResult.unused.size() == 2, "what could have helped: " + Raid.lastResult.unused );
+		waitFor( "camp", RaidTest::campReady );
+		check( topWindow() != null, "the summary" );
+		shot( "73-death" );
+		String report = TestReport.text();
+		System.out.println( report );
+		check( report.contains( "unused [" ) && report.contains( "FURY" ) && !report.contains( "!!!" ), "report" );
+		onRender( () -> {
+			topWindow().hide();
+			((CampScene)Game.scene()).addToFront( new WndRaidLog( (CampScene)Game.scene(), 0 ) );
+			return null;
+		} );
+		shot( "74-journal-report" );
+		onRender( () -> {
+			topWindow().hide();
+			Messages.setup( Languages.ENGLISH );
+			((CampScene)Game.scene()).addToFront( new WndRaidLog( (CampScene)Game.scene(), 0 ) );
+			return null;
+		} );
+		shot( "74a-journal-en" );
+		onRender( () -> { topWindow().hide(); Messages.setup( Languages.POLISH ); Camp.offers.clear(); invoke( "chooseRaid" ); return null; } );
+		shot( "75-offers-info" );
+		onRender( () -> { topWindow().hide(); return null; } );
+	}
+
+	/** Contracts, meals, the newer traits and the series of returns. */
+	private static void extras() throws Exception {
+		onRender( () -> {
+			Camp.unlocked = 4;
+			for (int i = 0; i < 3000; i++){
+				ArrayList<RaidOffer> offers = RaidOffer.random( i % 5 );
+				HashSet<RaidContract.Type> types = new HashSet<>();
+				for (RaidOffer o : offers){
+					check( o.contract != null && o.contract.gold > 0 && o.contract.target > 0, "every offer has a job" );
+					check( !o.contract.type.longer || o.floors >= 8, "short raids have the simpler jobs: " + o.contract.type );
+					check( !o.contract.desc( o.biome ).contains( "!!!" ), "text of " + o.contract.type );
+					types.add( o.contract.type );
+				}
+				check( types.size() == 3, "jobs differ" );
+			}
+			for (RaidContract.Type t : RaidContract.Type.values()) for (Biome b : Biome.values()){
+				check( !new RaidContract( t, 10, b ).desc( b ).contains( "!!!" ), "text of " + t + " " + b );
+			}
+			for (Meal m : Meal.values()) check( !(m.title() + m.desc()).contains( "!!!" ), "text of " + m );
+
+			Camp.streak = 0;
+			Camp.meal = null;
+			Camp.gold = Meal.price() - 1;
+			check( !Camp.cook( Meal.SOUP ) && Camp.meal == null, "no money, no soup" );
+			Camp.gold = Meal.price() + 10;
+			check( Camp.cook( Meal.COFFEE ) && Camp.gold == 10, "bought" );
+			check( Camp.cook( Meal.SOUP ) && Camp.gold == 10 && Camp.meal == Meal.SOUP, "swapped for free" );
+			Camp.extractions = Math.max( Camp.extractions, RaidOffer.ALL_UNLOCKED );
+			Camp.offers.clear();
+			Camp.unlocked = 0;
+			((CampScene)Game.scene()).changed();
+			return null;
+		} );
+		shot( "60-camp-kettle" );
+		onRender( () -> { ((CampScene)Game.scene()).showKettle(); return null; } );
+		shot( "60a-kettle" );
+		onRender( () -> { topWindow().hide(); invoke( "chooseRaid" ); return null; } );
+		select( 0 );
+		shot( "60b-offer" );
+		onRender( () -> { topWindow().hide(); Camp.load(); return null; } );
+		check( Camp.meal == Meal.SOUP && Camp.offers.get( 0 ).contract != null, "meal and jobs are saved" );
+
+		//every kind of job can be done, and pays once
+		for (RaidContract.Type type : RaidContract.Type.values()){
+			openCamp();
+			onRender( () -> { if (topWindow() != null) topWindow().hide(); Camp.meal = Meal.SOUP; return null; } );
+			RaidOffer offer = new RaidOffer( Biome.PRISON, 9, new ArrayList<>() );
+			offer.contract = new RaidContract( type, 9, Biome.PRISON );
+			depart( HeroClass.WARRIOR, offer, false );
+			check( Raid.meal == Meal.SOUP && Camp.meal == null, "the meal was eaten" );
+			check( Dungeon.hero.HT == Math.round( 1.15f * onRender( () -> { Raid.meal = null; Dungeon.hero.updateHT( false ); int plain = Dungeon.hero.HT; Raid.meal = Meal.SOUP; Dungeon.hero.updateHT( false ); return plain; } ) ), "soup gives health: " + Dungeon.hero.HT );
+			check( Raid.contractProgress() == 0, "nothing done yet" );
+			if (type == RaidContract.Type.DEMOLISH) check( !Raid.gateFloors.isEmpty(), "there is a gate to tear down" );
+			if (type == RaidContract.Type.BOUNTY) check( Raid.minibossFloor > 0, "there is somebody to defeat" );
+			//go down and look for the parcel on the way
+			boolean found = false;
+			while (!Raid.onLastFloor()){
+				descend();
+				found |= onRender( () -> {
+					for (com.shatteredpixel.shatteredpixeldungeon.items.Heap h : Dungeon.level.heaps.valueList()){
+						for (Item i : h.items) if (i instanceof Parcel){ h.pickUp().collect(); return true; }
+					}
+					return false;
+				} );
+			}
+			check( found == (type == RaidContract.Type.PARCEL), "a parcel only for its job: " + type + " " + found );
+			onRender( () -> {
+				switch (type){
+					case CULL:      Statistics.enemiesSlain = 100; break;
+					case PEST:      Raid.slain.put( com.shatteredpixel.shatteredpixeldungeon.raid.mobs.Scavenger.class, 20 ); break;
+					case BOUNTY:    Raid.did( Raid.Feat.MINIBOSS ); break;
+					case DEMOLISH:  Raid.did( Raid.Feat.GATE ); break;
+					default:
+				}
+				return null;
+			} );
+			check( Raid.contractProgress() == offer.contract.target, "done: " + type + " " + Raid.contractProgress() );
+			if (type == RaidContract.Type.PARCEL){
+				onRender( () -> { GameScene.show( new WndRaidTraits() ); return null; } );
+				shot( "61-job-in-raid" );
+				onRender( () -> { topWindow().hide(); return null; } );
+			}
+			int gold = Camp.gold, streak = Camp.streak;
+			int expected = onRender( () -> {
+				Dungeon.gold = 1000;
+				return 1000 + Math.round( 1000 * (RaidLength.MEDIUM.gold + Raid.threat.gold() + Camp.streakBonus()) ) + offer.contract.gold;
+			} );
+			onRender( () -> { Raid.extract(); ShatteredPixelDungeon.switchScene( CampScene.class ); return null; } );
+			waitFor( "camp", RaidTest::campReady );
+			check( Camp.gold - gold == expected, "paid " + (Camp.gold - gold) + " instead of " + expected );
+			check( Camp.streak == streak+1 && find( Camp.pack, Parcel.class ) == null, "series grows, parcel is handed over" );
+			if (type == RaidContract.Type.CULL) shot( "62-job-paid" );
+		}
+		check( Camp.streak == 5 && Math.abs( Camp.streakBonus() - 0.25f ) < 0.001f, "series " + Camp.streak );
+
+		//a death ends the series, and pays nothing
+		onRender( () -> { if (topWindow() != null) topWindow().hide(); Camp.gold = 0; return null; } );
+		RaidOffer offer = new RaidOffer( Biome.SEWERS, 9, new ArrayList<>( java.util.Arrays.asList( RaidTrait.HASTE, RaidTrait.LEECH ) ) );
+		offer.contract = new RaidContract( RaidContract.Type.CULL, 9, Biome.SEWERS );
+		depart( HeroClass.WARRIOR, offer, false );
+		onRender( () -> {
+			//the second trait joins on floor 6
+			Raid.floor = 6;
+			com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob rat = new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat();
+			check( Math.abs( rat.speed() - 1.25f ) < 0.001f, "faster enemies " + rat.speed() );
+			rat.HP = 1;
+			Raid.damageToHero( 6, rat );
+			check( rat.HP > 1, "ticks heal " + rat.HP );
+			Statistics.enemiesSlain = 500;
+			Raid.lose( rat );
+			return null;
+		} );
+		check( Camp.streak == 0 && Camp.gold == 0 && !Raid.lastResult.contractDone, "nothing for the dead" );
+		openCamp();
+		onRender( () -> { if (topWindow() != null) topWindow().hide(); return null; } );
+
+		//minibosses have habits
+		onRender( () -> {
+			HashSet<Miniboss.Temper> tempers = new HashSet<>();
+			for (int i = 0; i < 200; i++){
+				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob boss = Miniboss.forBiome( Biome.values()[i%5] );
+				Miniboss mark = boss.buff( Miniboss.class );
+				tempers.add( mark.temper );
+				com.watabou.utils.Bundle saved = new com.watabou.utils.Bundle();
+				saved.put( "mark", mark );
+				check( ((Miniboss)saved.get( "mark" )).temper == mark.temper, "habit is saved" );
+				if (i < 5) check( !Messages.get( Miniboss.class, mark.temper.name() ).contains( "!!!" ), "text of " + mark.temper );
+			}
+			check( tempers.size() == 3, "all habits show up" );
+			return null;
+		} );
+
+		//first aid and more to find
+		offer = new RaidOffer( Biome.SEWERS, 9, new ArrayList<>( java.util.Arrays.asList( RaidTrait.MEDIC, RaidTrait.CANTEEN, RaidTrait.SCRAPYARD ) ) );
+		depart( HeroClass.WARRIOR, offer, false );
+		onRender( () -> {
+			Raid.floor = 2;
+			Dungeon.hero.HP = 1;
+			Raid.reachedNewFloor();
+			check( Dungeon.hero.HP > 1, "first aid" );
+			Raid.traits = new ArrayList<>( java.util.Arrays.asList( RaidTrait.CANTEEN ) );
+			int food = 0;
+			for (Item i : Raid.extraFinds()) if (i instanceof com.shatteredpixel.shatteredpixeldungeon.items.food.Food) food++;
+			check( food >= 1, "food on each floor" );
+			Raid.abandon();
+			return null;
+		} );
+		openCamp();
+		onRender( () -> {
+			Messages.setup( Languages.ENGLISH );
+			Camp.meal = Meal.TEA;
+			((CampScene)Game.scene()).changed();
+			((CampScene)Game.scene()).showKettle();
+			return null;
+		} );
+		shot( "63-kettle-en" );
+		onRender( () -> { topWindow().hide(); invoke( "chooseRaid" ); return null; } );
+		select( 0 );
+		shot( "63a-offer-en" );
+		onRender( () -> { topWindow().hide(); Messages.setup( Languages.POLISH ); return null; } );
 	}
 
 	/** The cipher and the door to the surface. */

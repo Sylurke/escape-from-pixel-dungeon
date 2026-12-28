@@ -119,6 +119,14 @@ public class Camp {
 
 	//lost raids since the last successful one
 	public static int deathStreak;
+
+	//returns in a row, which pay more with each one until a death
+	public static int streak;
+	public static final float STREAK_GOLD = 0.05f;
+	public static final int STREAK_LIMIT = 5;
+
+	//eaten before the next raid, or null
+	public static Meal meal;
 	//the latest raids, newest first
 	public static ArrayList<RaidRecord> journal = new ArrayList<>();
 	private static final int MAX_RECORDS = 30;
@@ -147,7 +155,8 @@ public class Camp {
 		stash = new ArrayList<>();
 		pack = new ArrayList<>();
 		worn = new Item[WORN_SLOTS];
-		gold = xp = expansions = raids = extractions = unlocked = deathStreak = forgeLuck = kitLuck = 0;
+		gold = xp = expansions = raids = extractions = unlocked = deathStreak = forgeLuck = kitLuck = streak = 0;
+		meal = null;
 		journal = new ArrayList<>();
 		ranks = new int[CampSkill.values().length];
 		buildings = new int[CampBuilding.values().length];
@@ -190,7 +199,7 @@ public class Camp {
 	}
 
 	public static void makeOffers(){
-		if (offers.isEmpty()) offers = RaidOffer.random( unlocked );
+		if (offers.isEmpty()) offers = RaidOffer.forCamp( unlocked, raids, extractions );
 	}
 
 	public static void record( RaidRecord record ){
@@ -676,6 +685,8 @@ public class Camp {
 	private static final String TROPHY      = "trophy_";
 	private static final String LOST        = "lost";
 	private static final String CIPHER      = "cipher";
+	private static final String RETURNS     = "returns";
+	private static final String MEAL        = "meal";
 	private static final String DIGITS      = "cipher_digits";
 	private static final String SURFACED    = "surfaced";
 	private static final String FOUNDED     = "founded";
@@ -696,6 +707,19 @@ public class Camp {
 	private static final String SET_AMOUNTS = "set_amounts";
 	private static final String SET_SLOTS   = "set_slots";
 	private static final String BY_POWER    = "by_power";
+
+	public static float streakBonus(){
+		return STREAK_GOLD * Math.min( streak, STREAK_LIMIT );
+	}
+
+	/** Puts a meal on, giving the money back for one that wasn't eaten yet. */
+	public static boolean cook( Meal chosen ){
+		int cost = meal == null ? Meal.price() : 0;
+		if (chosen == meal || gold < cost) return false;
+		gold -= cost;
+		meal = chosen;
+		return true;
+	}
 
 	public static void save(){
 		Bundle bundle = new Bundle();
@@ -733,6 +757,8 @@ public class Camp {
 		bundle.put( KIT_LUCK, kitLuck );
 		bundle.put( RESTOCK, restock );
 		bundle.put( STREAK, deathStreak );
+		bundle.put( RETURNS, streak );
+		if (meal != null) bundle.put( MEAL, meal );
 		bundle.put( JOURNAL, journal );
 		bundle.put( SETTLED, settledSeed );
 		bundle.put( SET_NAMES, setNames );
@@ -817,6 +843,8 @@ public class Camp {
 			surfaced = bundle.getBoolean( SURFACED );
 		}
 		deathStreak = bundle.getInt( STREAK );
+		streak = bundle.getInt( RETURNS );
+		meal = bundle.contains( MEAL ) ? bundle.getEnum( MEAL, Meal.class ) : null;
 		if (bundle.contains( JOURNAL )){
 			for (Bundlable b : bundle.getCollection( JOURNAL ))   if (b != null) journal.add( (RaidRecord)b );
 		}

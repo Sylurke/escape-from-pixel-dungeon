@@ -133,7 +133,7 @@ public class BotTest {
 
 		String base = java.nio.file.Files.createTempDirectory( "bot" ).toString() + "/";
 		Game.version = "test";
-		Game.versionCode = 944;
+		Game.versionCode = 947;
 		Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
 		config.setWindowedMode( 270, 480 );
 		config.disableAudio( true );
@@ -291,6 +291,38 @@ public class BotTest {
 				if (t.getKey().getName().contains( "Actor" )) for (StackTraceElement e : t.getValue()) System.out.println( "    " + e );
 			}
 			shot( "frozen-" + raids );
+			//who holds up the clock, a few times over
+			try {
+				java.lang.reflect.Field all = Actor.class.getDeclaredField( "all" );
+				all.setAccessible( true );
+				java.lang.reflect.Field time = Actor.class.getDeclaredField( "time" );
+				time.setAccessible( true );
+				for (int i = 0; i < 3; i++){
+					ArrayList<Object> actors = new ArrayList<>();
+					synchronized (Actor.class){ actors.addAll( (java.util.Collection<?>)all.get( null ) ); }
+					for (Object a : actors){
+						float t = time.getFloat( a );
+						if (t <= Actor.now() + 0.01f) System.out.println( "    due " + i + " " + a.getClass().getName() + " time " + t + " now " + Actor.now()
+								+ (a instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Char ? " pos " + ((com.shatteredpixel.shatteredpixeldungeon.actors.Char)a).pos + " hp " + ((com.shatteredpixel.shatteredpixeldungeon.actors.Char)a).HP : "") );
+					}
+					Thread.sleep( 200 );
+				}
+			} catch (Exception e){
+				System.out.println( "    " + e );
+			}
+			try {
+				java.lang.reflect.Field current = Actor.class.getDeclaredField( "current" );
+				current.setAccessible( true );
+				Object acting = current.get( null );
+				System.out.println( "    acting " + acting );
+				if (acting instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Char){
+					com.shatteredpixel.shatteredpixeldungeon.actors.Char c = (com.shatteredpixel.shatteredpixeldungeon.actors.Char)acting;
+					System.out.println( "    pos " + c.pos + " sprite " + c.sprite + " moving " + (c.sprite != null && c.sprite.isMoving) + " parent " + (c.sprite == null ? null : c.sprite.parent) );
+					for (Object b : c.buffs()) System.out.println( "    buff " + b.getClass().getSimpleName() );
+				}
+			} catch (Exception e){
+				System.out.println( "    " + e );
+			}
 			fail( "frozen in " + state + " ready " + (Dungeon.hero != null && Dungeon.hero.ready), new Exception( "frozen" ) );
 		}
 	}
@@ -342,6 +374,7 @@ public class BotTest {
 		}
 		Camp.founded = true;
 		Camp.unlocked = Math.max( Camp.unlocked, unlocked );
+		Camp.extractions = Math.max( Camp.extractions, RaidOffer.ALL_UNLOCKED );
 		Camp.xp = Math.max( Camp.xp, Camp.xpForLevel( campLevel ) );
 		while (Camp.skillPoints() > 0){
 			CampSkill s = CampSkill.values()[rng.nextInt( CampSkill.values().length )];
@@ -376,6 +409,9 @@ public class BotTest {
 		Camp.heroClass = cls != null ? cls : all[rng.nextInt( all.length )];
 		if (Camp.offers.isEmpty()) Camp.makeOffers();
 		floorSeen = 0;
+		Camp.meal = Meal.values()[rng.nextInt( Meal.values().length )];
+		//a new camp still has the recon waiting
+		if (Camp.offers.size() < RaidOffer.AMOUNT){ Camp.offers.clear(); Camp.makeOffers(); }
 		Raid.depart( Camp.offers.get( unlockedOnly() ) );
 	}
 
@@ -637,7 +673,9 @@ public class BotTest {
 	private static final ArrayDeque<String> trace = new ArrayDeque<>();
 
 	private static void go( Hero hero, int cell ){
-		if (cell == -1 || cell == hero.pos){ hero.rest( false ); return; }
+		//rooted feet only get free with time
+		if (cell == -1 || cell == hero.pos || (hero.rooted && !Dungeon.level.adjacent( hero.pos, cell ))){ hero.rest( false ); return; }
+		if (hero.rooted && Actor.findChar( cell ) == null){ hero.rest( false ); return; }
 		hero.handle( cell );
 		hero.next();
 	}
