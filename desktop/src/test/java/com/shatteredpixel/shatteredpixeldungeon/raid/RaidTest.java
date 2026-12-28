@@ -217,6 +217,22 @@ public class RaidTest {
 		if (part.equals( "all" ) || part.equals( "events" )) events();
 		if (part.equals( "all" ) || part.equals( "extras" )) extras();
 		if (part.equals( "all" ) || part.equals( "gentle" )) gentle();
+		//the about page has the links the store asks for
+		if (part.equals( "all" ) || part.equals( "about" )){
+			onRender( () -> { ShatteredPixelDungeon.switchNoFade( com.shatteredpixel.shatteredpixeldungeon.scenes.AboutScene.class ); return null; } );
+			Thread.sleep( 2000 );
+			shot( "80-about" );
+			onRender( () -> {
+				for (com.watabou.noosa.Gizmo g : membersOf( (com.watabou.noosa.Group) Game.scene() )){
+					if (g instanceof com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane){
+						((com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane) g).scrollTo( 0, 230 );
+					}
+				}
+				return null;
+			} );
+			Thread.sleep( 500 );
+			shot( "80a-about" );
+		}
 		if (part.equals( "all" ) || part.equals( "meetings" )) meetings();
 		if (part.equals( "all" ) || part.equals( "finale" )){
 			secretRooms();
@@ -2294,6 +2310,12 @@ public class RaidTest {
 	}
 
 	/** The first outing, systems showing up one by one, warnings, stakes, and the report. */
+	private static java.util.List<com.watabou.noosa.Gizmo> membersOf( com.watabou.noosa.Group group ) throws Exception {
+		java.lang.reflect.Field field = com.watabou.noosa.Group.class.getDeclaredField( "members" );
+		field.setAccessible( true );
+		return new ArrayList<>( (ArrayList<com.watabou.noosa.Gizmo>) field.get( group ) );
+	}
+
 	private static void gentle() throws Exception {
 		onRender( () -> {
 			Camp.startOver();

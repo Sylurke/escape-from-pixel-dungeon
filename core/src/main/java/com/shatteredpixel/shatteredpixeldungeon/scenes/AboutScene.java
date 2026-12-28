@@ -43,6 +43,8 @@ public class AboutScene extends PixelScene {
 
 	//the licence gives everyone who has the game the right to get its code
 	private static final String SOURCE = "https://github.com/Sylurke/escape-from-pixel-dungeon";
+	//Google Play requires the policy to be linked inside the app too
+	private static final String PRIVACY = SOURCE + "/blob/main/PRIVACY.md";
 
 	@Override
 	public void create() {
@@ -147,6 +149,15 @@ public class AboutScene extends PixelScene {
 		content.add(own);
 		addLine(own.top() - 4, content);
 
+		CreditsBlock privacy = new CreditsBlock(true, Window.TITLE_COLOR,
+				null,
+				null,
+				Messages.get(this, "privacy_body"),
+				Messages.get(this, "privacy"),
+				PRIVACY);
+		privacy.setRect(own.left(), own.bottom() + 4, colWidth, 0);
+		content.add(privacy);
+
 		//*** Pixel Dungeon Credits ***
 
 		final int WATA_COLOR = 0x55AAFF;
@@ -157,9 +168,9 @@ public class AboutScene extends PixelScene {
 				"watabou.itch.io",
 				"https://watabou.itch.io/");
 		if (landscape()){
-			wata.setRect(shpx.left(), own.bottom() + 8, colWidth, 0);
+			wata.setRect(shpx.left(), privacy.bottom() + 8, colWidth, 0);
 		} else {
-			wata.setRect(shpx.left(), own.bottom() + 8, colWidth, 0);
+			wata.setRect(shpx.left(), privacy.bottom() + 8, colWidth, 0);
 		}
 		content.add(wata);
 
