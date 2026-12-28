@@ -1,0 +1,79 @@
+name: Store bundle
+
+#builds the unsigned bundle for Google Play and starts it on an emulated phone.
+#It is signed elsewhere, as the upload key isn't kept here. The result is a draft release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: ./gradlew --no-daemon :android:bundleRelease
+      #the same code as an APK with a throwaway key, to see that it runs after shrinking
+      - run: |
+          keytool -genkeypair -keystore android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname CN=test -keyalg RSA -validity 30
+          ./gradlew --no-daemon :android:assembleRelease -PtestKey
+      - run: |
+          cp android/build/outputs/bundle/release/*.aab wypady-sklep-niepodpisane.aab
+          cp android/build/outputs/apk/release/*.apk sklep-test.apk
+          cp android/build/outputs/mapping/release/mapping.txt mapping.txt
+          cp android/build/intermediates/merged_manifests/release/*/AndroidManifest.xml manifest.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 1
+          name: wypady-sklep
+          path: |
+            wypady-sklep-niepodpisane.aab
+            sklep-test.apk
+            mapping.txt
+            manifest.xml
+
+  phone:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wypady-sklep
+      - run: bash tools/phone-test.sh sklep-test.apk com.deephatchgames.pixeldepths
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          retention-days: 1
+          name: phone-screenshots
+          path: phone-test
+
+  draft:
+    needs: [android, phone]
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wypady-sklep
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: phone-screenshots
+          path: phone
+      - run: |
+          zip -qr sprawdzenie.zip manifest.xml mapping.txt $(test -d phone && echo phone)
+          gh release create "store-$GITHUB_RUN_NUMBER" --draft --target "$GITHUB_SHA" --title "Store bundle $GITHUB_RUN_NUMBER" \
+            --notes "Unsigned bundle and checks." wypady-sklep-niepodpisane.aab sprawdzenie.zip
