@@ -8,7 +8,7 @@ android {
     sourceSets.main.assets.srcDirs = [new File(project(':core').projectDir, "/src/main/assets")]
 
     androidResources {
-        localeFilters += ['en', 'pl']
+        localeFilters += ['en', 'pl', 'es', 'pt', 'de', 'fr', 'it', 'ru', 'zh', 'ja', 'ko', 'tr']
     }
 
     buildFeatures.buildConfig = true

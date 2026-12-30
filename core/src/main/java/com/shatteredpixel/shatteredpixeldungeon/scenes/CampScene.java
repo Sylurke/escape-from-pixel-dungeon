@@ -40,6 +40,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -384,13 +386,32 @@ public class CampScene extends PixelScene {
 		y = label( Messages.get(this, "worn"), x, y, false ) + 3;
 		float size = slotSize( w );
 		for (int i = 0; i < Camp.WORN_SLOTS; i++){
-			Item item = Camp.worn[i] != null ? Camp.worn[i] : new WndBag.Placeholder( WORN_ICONS[i] );
+			int icon = WORN_ICONS[i];
+			//what the class always has is shown where it goes
+			if (i == Camp.ARTIFACT && !Camp.hasArtifactSlot()){
+				icon = Camp.heroClass == HeroClass.ROGUE ? ItemSpriteSheet.ARTIFACT_CLOAK : ItemSpriteSheet.ARTIFACT_TOME;
+			}
+			Item item = Camp.worn[i] != null ? Camp.worn[i] : new WndBag.Placeholder( icon );
 			slot( item, x + i*(size+GAP), y, size );
 		}
 		y += size + 3;
 
-		y = label( Messages.get(this, "pack", Camp.pack.size(), Camp.packSize()), x, y, Camp.packOverfull() );
-		return grid( Camp.pack, 0, Math.max( Camp.packSize(), Camp.pack.size() ), x, y, w );
+		int used = Camp.slotsUsed( Camp.pack );
+		int bagged = Camp.pack.size() - used;
+		String text = Messages.get(this, "pack", used, Camp.packSize()) + (bagged > 0 ? "  +" + bagged : "");
+		float bottom = label( text, x, y, Camp.packOverfull() );
+		//what comes after the + is in these
+		float iconX = x + PixelScene.renderTextBlock( text, 6 ).width() + 2;
+		for (Bag bag : Camp.ownedBags()){
+			ItemSprite icon = new ItemSprite( bag );
+			icon.scale.set( 0.5f );
+			icon.x = iconX;
+			icon.y = y - 1;
+			align( icon );
+			content.add( icon );
+			iconX += icon.width() + 1;
+		}
+		return grid( Camp.pack, 0, Math.max( Camp.pack.size() + Camp.packSize() - used, Camp.pack.size() ), x, bottom, w );
 	}
 
 	private void buildStash( float x, float y, float w, float bottom ){
@@ -502,6 +523,10 @@ public class CampScene extends PixelScene {
 	private void chooseRaid(){
 		if (Camp.packOverfull()){
 			message( Messages.get(this, "pack_overfull", Camp.packSize()) );
+			return;
+		}
+		if (Camp.tooManyTrinkets()){
+			message( Messages.get(WndCampItem.class, "one_trinket") );
 			return;
 		}
 		//a raid that was given up takes its offers with it

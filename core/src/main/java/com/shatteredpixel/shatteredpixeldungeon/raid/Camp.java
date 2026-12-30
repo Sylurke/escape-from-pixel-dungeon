@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
@@ -37,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.raid.items.Moonshine;
@@ -45,6 +48,7 @@ import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.FileUtils;
 import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -70,7 +74,8 @@ public class Camp {
 	public static final int WORN_SLOTS = 5;
 
 	private static final int BASE_STASH = 10;
-	private static final int BASE_PACK  = 8;
+	//a normal backpack has 20 slots, the canteen and the class item use two of them on a raid
+	private static final int PACK_SIZE  = 18;
 	private static final int EXPANSION_SLOTS = 5;
 	private static final int MAX_EXPANSIONS  = 8;
 	private static final int BASE_TASKS = 2;
@@ -78,6 +83,8 @@ public class Camp {
 	public static ArrayList<Item> stash = new ArrayList<>();
 	public static ArrayList<Item> pack = new ArrayList<>();
 	public static Item[] worn = new Item[WORN_SLOTS];
+	//bags brought back from raids. The pouch for small things always comes along
+	public static ArrayList<Class<? extends Bag>> bags = new ArrayList<>();
 
 	public static int gold;
 	public static int xp;
@@ -155,6 +162,7 @@ public class Camp {
 		stash = new ArrayList<>();
 		pack = new ArrayList<>();
 		worn = new Item[WORN_SLOTS];
+		bags = new ArrayList<>();
 		gold = xp = expansions = raids = extractions = unlocked = deathStreak = forgeLuck = kitLuck = streak = 0;
 		meal = null;
 		journal = new ArrayList<>();
@@ -252,7 +260,47 @@ public class Camp {
 	}
 
 	public static int packSize(){
-		return BASE_PACK + 2*rank(CampSkill.PACKING);
+		return PACK_SIZE;
+	}
+
+	/** New empty bags of every kind that comes along on the next raid. */
+	public static ArrayList<Bag> ownedBags(){
+		ArrayList<Bag> owned = new ArrayList<>();
+		owned.add( new VelvetPouch() );
+		for (Class<? extends Bag> kind : bags){
+			if (kind != VelvetPouch.class) owned.add( Reflection.newInstance( kind ) );
+		}
+		return owned;
+	}
+
+	/** How many slots of the backpack these things take. What goes into a bag takes none. */
+	public static int slotsUsed( ArrayList<Item> list ){
+		ArrayList<Bag> owned = ownedBags();
+		int used = 0;
+		for (Item item : list){
+			boolean bagged = false;
+			for (Bag bag : owned){
+				if (bag.items.size() < bag.capacity() && bag.canHold( item )){
+					//only counted, the thing stays where it is
+					bag.items.add( item );
+					bagged = true;
+					break;
+				}
+			}
+			if (!bagged) used++;
+		}
+		return used;
+	}
+
+	private static boolean fitsPack( Item item ){
+		if (item.stackable){
+			for (Item other : pack){
+				if (item.isSimilar(other)) return true;
+			}
+		}
+		ArrayList<Item> after = new ArrayList<>( pack );
+		after.add( item );
+		return slotsUsed( after ) <= packSize();
 	}
 
 	public static boolean canExpand(){
@@ -272,7 +320,7 @@ public class Camp {
 
 	//loot can overfill the pack when returning, it only has to fit before leaving again
 	public static boolean packOverfull(){
-		return pack.size() > packSize();
+		return slotsUsed( pack ) > packSize();
 	}
 
 	public static void addTo( ArrayList<Item> list, Item item ){
@@ -314,7 +362,7 @@ public class Camp {
 	}
 
 	public static boolean toPack( Item item ){
-		if (!fits(pack, packSize(), item)) return false;
+		if (secondTrinket( item ) || !fitsPack(item)) return false;
 		remove(item);
 		addTo(pack, item);
 		return true;
@@ -376,6 +424,7 @@ public class Camp {
 		for (int i = 0; i < setKinds.length; i++){
 			int slot = setSlots[i];
 			if (slot == -1) continue;
+			if (slot == ARTIFACT && !hasArtifactSlot()) slot = MISC;
 			Item best = best( setKinds[i], used );
 			if (best == null){
 				missing.add( setNames[i] );
@@ -402,7 +451,7 @@ public class Camp {
 			}
 			while (needed > 0){
 				Item item = best( setKinds[i], used );
-				if (item == null || !stash.contains( item ) || !fits( pack, packSize(), item )) break;
+				if (item == null || !stash.contains( item ) || secondTrinket( item ) || !fitsPack( item )) break;
 				if (item.quantity() > needed){
 					Item part = item.split( needed );
 					if (part == null) break;
@@ -448,10 +497,32 @@ public class Camp {
 		return copy;
 	}
 
+	//rogues and clerics carry an artifact of their own, which leaves no room for another one there
+	public static boolean hasArtifactSlot(){
+		return heroClass != HeroClass.ROGUE && heroClass != HeroClass.CLERIC;
+	}
+
+	//only one of these can ever be found in a game, together they'd be far too strong
+	public static boolean secondTrinket( Item item ){
+		if (!(item instanceof Trinket)) return false;
+		for (Item other : pack){
+			if (other != item && other instanceof Trinket) return true;
+		}
+		return false;
+	}
+
+	public static boolean tooManyTrinkets(){
+		for (Item item : pack){
+			if (secondTrinket( item )) return true;
+		}
+		return false;
+	}
+
 	public static int slotFor( Item item ){
 		if (item instanceof MissileWeapon)      return -1;
 		if (item instanceof KindOfWeapon)       return WEAPON;
 		if (item instanceof Armor)              return ARMOR;
+		if (item instanceof Artifact && !hasArtifactSlot()) return MISC;
 		if (item instanceof Artifact)           return worn[ARTIFACT] == null || worn[MISC] != null ? ARTIFACT : MISC;
 		if (item instanceof Ring)               return worn[RING] == null || worn[MISC] != null ? RING : MISC;
 		return -1;
@@ -705,6 +776,7 @@ public class Camp {
 	private static final String SET_NAMES   = "set_names";
 	private static final String SET_KINDS   = "set_kinds";
 	private static final String SET_AMOUNTS = "set_amounts";
+	private static final String BAGS        = "bags";
 	private static final String SET_SLOTS   = "set_slots";
 	private static final String BY_POWER    = "by_power";
 
@@ -766,6 +838,7 @@ public class Camp {
 		bundle.put( SET_AMOUNTS, setAmounts );
 		bundle.put( SET_SLOTS, setSlots );
 		bundle.put( BY_POWER, byPower );
+		bundle.put( BAGS, bags.toArray( new Class<?>[0] ) );
 
 		try {
 			FileUtils.bundleToFile( FILE, bundle );
@@ -856,5 +929,16 @@ public class Camp {
 			setSlots = bundle.getIntArray( SET_SLOTS );
 		}
 		byPower = bundle.getBoolean( BY_POWER );
+		//earlier versions let every class wear something there
+		if (!hasArtifactSlot() && worn[ARTIFACT] != null){
+			if (worn[MISC] == null) worn[MISC] = worn[ARTIFACT];
+			else                    addTo( stash, worn[ARTIFACT] );
+			worn[ARTIFACT] = null;
+		}
+		if (bundle.contains( BAGS )){
+			for (Class<?> kind : bundle.getClassArray( BAGS )){
+				if (kind != null) bags.add( kind.asSubclass( Bag.class ) );
+			}
+		}
 	}
 }

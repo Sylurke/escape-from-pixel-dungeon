@@ -54,7 +54,8 @@ public class WndCampItem extends WndInfoItem {
 		if (!inPack){
 			addButton( "to_pack", new Action() {
 				@Override
-				public String run() { return Camp.toPack( item ) ? null : "pack_full"; }
+				public String run() { if (Camp.secondTrinket( item )) return "one_trinket";
+					return Camp.toPack( item ) ? null : "pack_full"; }
 			});
 		}
 		if (!inStash){

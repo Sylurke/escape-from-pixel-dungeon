@@ -58,6 +58,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
 import com.shatteredpixel.shatteredpixeldungeon.items.LostBackpack;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -390,8 +394,15 @@ public class Raid {
 			}
 		}
 
+		//bags first, so that things go straight into them
+		for (Bag bag : Camp.ownedBags()){
+			if (b.getItem( bag.getClass() ) == null) bag.collect( b.backpack );
+			markDropped( bag );
+		}
+
 		for (Item item : Camp.pack){
-			item.collect( b.backpack );
+			//the backpack is bigger than the pack of the camp, but nothing may ever get lost here
+			if (!item.collect( b.backpack )) b.backpack.items.add( item );
 		}
 
 		//artifacts are one of a kind, so ones that were brought can't be found again
@@ -402,10 +413,20 @@ public class Raid {
 		hero.updateHT( true );
 	}
 
+	//what comes along doesn't need to be found again
+	private static void markDropped( Bag bag ){
+		if (bag instanceof VelvetPouch)          Dungeon.LimitedDrops.VELVET_POUCH.drop();
+		else if (bag instanceof ScrollHolder)    Dungeon.LimitedDrops.SCROLL_HOLDER.drop();
+		else if (bag instanceof PotionBandolier) Dungeon.LimitedDrops.POTION_BANDOLIER.drop();
+		else if (bag instanceof MagicalHolster)  Dungeon.LimitedDrops.MAGICAL_HOLSTER.drop();
+	}
+
 	/** Called once the raid's own save exists. From here on the loadout is at risk. */
 	public static void departed(){
 		Camp.pack.clear();
 		Camp.worn = new Item[Camp.WORN_SLOTS];
+		//they're out on the raid with the hero
+		Camp.bags.clear();
 		Camp.raids++;
 		Camp.meal = null;
 		Camp.offers.clear();
@@ -1174,6 +1195,9 @@ public class Raid {
 			if (!kept) Camp.addTo( Camp.pack, item );
 		}
 
+		Camp.bags.clear();
+		for (Bag bag : b.getAllItems( Bag.class )) Camp.bags.add( bag.getClass() );
+
 		result.gold = result.goldFound = Dungeon.gold;
 		if (result.extracted){
 			result.gold += Math.round( Dungeon.gold * goldReward() );
@@ -1226,6 +1250,8 @@ public class Raid {
 		result.lostItems = lost.size();
 		Camp.deathStreak++;
 		Camp.streak = 0;
+		//bags are carried like everything else
+		Camp.bags.clear();
 		if (Random.Float() < recoveryChance()) recover( lost, result );
 		for (Item item : lost) result.lost.add( item.duplicate() );
 		//somebody in the dungeon finds the rest

@@ -119,8 +119,14 @@ public enum Languages {
 	}
 
 	public static boolean isLangSupported(Languages lang){
-		//the game's own texts only exist in these two
-		return lang == ENGLISH || lang == POLISH;
+		//the game's own texts (messages/custom) exist only in these
+		switch (lang){
+			case ENGLISH: case POLISH: case SPANISH: case PORTUGUESE: case GERMAN: case FRENCH:
+			case ITALIAN: case RUSSIAN: case CHI_SMPL: case JAPANESE: case KOREAN: case TURKISH:
+				return true;
+			default:
+				return false;
+		}
 	}
 
 }

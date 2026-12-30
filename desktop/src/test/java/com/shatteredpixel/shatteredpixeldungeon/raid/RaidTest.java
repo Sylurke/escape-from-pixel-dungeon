@@ -156,6 +156,8 @@ public class RaidTest {
 	private static void run() throws Exception {
 		onRender( () -> {
 			Languages language = Boolean.getBoolean( "english" ) ? Languages.ENGLISH : Languages.POLISH;
+			//LANG=xx checks the screens in another language
+			if (System.getenv( "GAMELANG" ) != null) language = Languages.matchCode( System.getenv( "GAMELANG" ) );
 			SPDSettings.language( language );
 			Messages.setup( language );
 			SPDSettings.intro( false );
@@ -972,9 +974,13 @@ public class RaidTest {
 			Camp.worn[Camp.ARMOR] = new LeatherArmor().upgrade( 1 );
 			Camp.worn[Camp.ARTIFACT] = new ChaliceOfBlood();
 			Camp.worn[Camp.RING] = new RingOfHaste().upgrade( 1 );
+			//a bag from an earlier raid, so the potions take no room in the pack
+			Camp.bags.clear();
+			Camp.bags.add( com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier.class );
 			Camp.pack.add( new PotionOfHealing().quantity( 2 ) );
+			check( Camp.slotsUsed( Camp.pack ) == 0, "what goes into a bag takes no slot" );
 			//as many separate stacks as a pack can ever hold
-			while (Camp.pack.size() < 8 + 2*CampSkill.PACKING.maxRank) Camp.pack.add( new Sword() );
+			while (Camp.slotsUsed( Camp.pack ) < Camp.packSize()) Camp.pack.add( new Sword() );
 			((CampScene)Game.scene()).changed();
 			return null;
 		} );
@@ -986,12 +992,15 @@ public class RaidTest {
 		check( b.ring instanceof RingOfHaste && b.ring.isIdentified(), cls + " wears the ring" );
 		check( b.artifact instanceof ChaliceOfBlood || b.misc instanceof ChaliceOfBlood, cls + " wears the artifact" );
 		check( new PotionOfHealing().isKnown() && b.getItem( PotionOfHealing.class ).quantity() == 2, cls + " has the potions" );
-		check( b.getAllItems( Sword.class ).size() == 14, cls + " could carry the whole pack: " + b.getAllItems( Sword.class ).size() );
+		check( b.getAllItems( Sword.class ).size() == 19, cls + " could carry the whole pack: " + b.getAllItems( Sword.class ).size() );
 		if (cls == HeroClass.WARRIOR) check( b.armor.checkSeal() != null, "seal moved to the new armor" );
 		if (cls == HeroClass.MAGE)    check( b.getItem( MagesStaff.class ) != null, "mage still has the staff" );
 		if (cls == HeroClass.DUELIST) check( Dungeon.quickslot.getItem( 0 ) == b.weapon, "duelist has the new weapon in the quickslot" );
 		Camp.load();
 		check( Camp.pack.isEmpty() && Camp.worn[Camp.WEAPON] == null, "the loadout left the camp" );
+		com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier bandolier = b.getItem( com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier.class );
+		check( bandolier != null && find( bandolier.items, PotionOfHealing.class ) != null, cls + " has the potions in the bandolier" );
+		check( b.getItem( com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch.class ) != null, "and the pouch as always" );
 
 		while (!Raid.onLastFloor()) descend();
 		onRender( () -> { Raid.extract(); ShatteredPixelDungeon.switchScene( CampScene.class ); return null; } );
@@ -1002,6 +1011,24 @@ public class RaidTest {
 				|| Camp.worn[Camp.MISC] instanceof ChaliceOfBlood, cls + " brought the artifact back" );
 		for (Item item : Camp.pack) check( !(item instanceof MagesStaff), "staff stays behind" );
 		check( find( Camp.pack, PotionOfHealing.class ).quantity() == 2, cls + " brought the potions back" );
+		check( Camp.bags.contains( com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier.class ), "the bandolier stays in the camp" );
+		onRender( () -> {
+			HeroClass before = Camp.heroClass;
+			Camp.heroClass = cls;
+			Item chalice = new ChaliceOfBlood();
+			check( Camp.hasArtifactSlot() == (cls != HeroClass.ROGUE && cls != HeroClass.CLERIC), "classes with an artifact have no slot for one" );
+			check( Camp.hasArtifactSlot() || Camp.slotFor( chalice ) == Camp.MISC, "another artifact goes to the other slot" );
+			Camp.pack.add( new com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RatSkull() );
+			Item second = new com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap();
+			Camp.stash.add( second );
+			check( !Camp.toPack( second ) && Camp.stash.contains( second ) && !Camp.tooManyTrinkets(), "one trinket per raid" );
+			Camp.pack.remove( Camp.pack.size()-1 );
+			Camp.stash.remove( second );
+			Camp.heroClass = before;
+			return null;
+		} );
+		Camp.load();
+		check( Camp.bags.contains( com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier.class ), "and is saved" );
 		onRender( () -> { if (topWindow() != null) topWindow().hide(); return null; } );
 	}
 
@@ -1143,6 +1170,7 @@ public class RaidTest {
 		shot( "11b-journal" );
 		check( Camp.stash.size() == 1 + recovered && find( Camp.stash, ScrollOfUpgrade.class ) != null, "stash survives death" );
 		check( Camp.worn[Camp.WEAPON] == null && Camp.pack.isEmpty(), "everything carried is lost" );
+		check( !Camp.bags.contains( com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier.class ), "bags are lost too" );
 		check( Camp.xp == xp + 4, "a death on the second floor still gives a little camp xp" );
 		Raid.Result result = new Raid.Result();
 		result.recovered.add( new Sword().upgrade( 3 ).identify( false ) );
