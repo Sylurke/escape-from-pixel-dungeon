@@ -1,12 +1,13 @@
 name: Test APK
 
-#a debug build for trying changes on a phone. It is signed elsewhere, as the test key isn't kept here
+#a debug build for trying changes on a phone. It is signed again elsewhere, as the test key isn't kept here.
+#The result is a draft release
 on:
   push:
     branches: [apk]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -19,8 +20,8 @@ jobs:
           java-version: 21
       - run: ./gradlew --no-daemon :android:assembleDebug
       - run: cp android/build/outputs/apk/debug/*.apk wypady.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          retention-days: 1
-          name: apk
-          path: wypady.apk
+      - run: |
+          gh release create "apk-$GITHUB_RUN_NUMBER" --draft --target "$GITHUB_SHA" --title "Test APK $GITHUB_RUN_NUMBER" \
+            --notes "Debug build for testing." wypady.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
